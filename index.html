@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Indisciplina, Conducta y Mega Red de Minijuegos JCM - 5° Sec</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Urbanist:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- SDK de Firebase Estable v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <style>
+        :root {
+            --neon-green: #3b82f6; /* Cambiado a Azul Eléctrico Principal */
+            --dark-bg: #060b14;    /* Fondo de página Azul Noche ultra oscuro */
+            --card-bg: rgba(13, 20, 35, 0.96); /* Fondo de tarjetas Azul Marino Oscuro */
+            --border-glow: rgba(59, 130, 246, 0.25); /* Brillo Azul */
+            --danger-color: #ef4444; /* Rojo vibrante */
+            --gold-color: #ffffff;   /* Blanco Puro para contrastes resaltados */
+            --blue-coin: #3b82f6;    /* Azul Moneda */
+            --purple-pong: #ef4444;  /* Rojo para elementos arcade de acción */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--dark-bg);
+            color: #ffffff;
+            font-family: 'Urbanist', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+            padding: 20px;
+            transition: background 0.3s ease;
+        }
+
+        body::before {
+            content: ''; position: absolute; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, rgba(59, 130, 246, 0.05) 0%, transparent 70%);
+            z-index: 1; pointer-events: none;
+        }
+
+        .main-container { position: relative; z-index: 10; width: 100%; max-width: 850px; }
+
+        .card {
+            background: var(--card-bg); border: 2px solid var(--border-glow); border-radius: 24px;
+            padding: 45px 35px; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 40px rgba(59, 130, 246, 0.03);
+            text-align: center; backdrop-filter: blur(10px); transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .hidden { display: none !important; }
+
+        .logo-area i { font-size: 70px; color: var(--neon-green); margin-bottom: 15px; filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.3)); }
+        h1.title-main { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 32px; letter-spacing: 2px; line-height: 1.2; color: #ffffff; margin-bottom: 5px; }
+        .institution-name { font-size: 18px; color: var(--gold-color); letter-spacing: 2px; font-weight: 600; text-transform: uppercase; margin-bottom: 40px; }
+        h2.section-title { font-family: 'Poppins', sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 10px; color: #ffffff; }
+        p.section-instruction { color: #a5b5a7; font-size: 16px; margin-bottom: 30px; }
+
+        .role-grid { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+        .btn-role {
+            background: rgba(255, 255, 255, 0.02); border: 2px solid rgba(59, 130, 246, 0.2); border-radius: 16px;
+            padding: 30px 40px; min-width: 220px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .btn-role i { font-size: 38px; color: var(--neon-green); }
+        .btn-role span { color: #ffffff; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-role:hover { background: rgba(59, 130, 246, 0.08); border-color: var(--neon-green); box-shadow: 0 0 25px rgba(59, 130, 246, 0.25); transform: translateY(-5px); }
+
+        .selection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .grid-item { background: rgba(255, 255, 255, 0.03); border: 1.5px solid rgba(59, 130, 246, 0.15); border-radius: 12px; padding: 18px 10px; font-size: 18px; font-weight: 700; color: #ffffff; cursor: pointer; transition: 0.2s ease; display: flex; align-items: center; justify-content: center; }
+        .grid-item:hover { background: rgba(59, 130, 246, 0.1); border-color: var(--neon-green); color: var(--gold-color); }
+
+        .form-container { max-width: 500px; margin: 0 auto; text-align: left; }
+        .form-group { margin-bottom: 22px; }
+        .form-group label { display: block; color: #ffffff; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
+        .form-group select, .form-group input { width: 100%; padding: 14px 16px; background: #0c1220; border: 1.5px solid rgba(59, 130, 246, 0.2); border-radius: 10px; color: #ffffff; font-size: 16px; font-family: 'Urbanist', sans-serif; outline: none; transition: 0.3s; }
+        .form-group select:focus, .form-group input:focus { border-color: var(--neon-green); box-shadow: 0 0 12px rgba(59, 130, 246, 0.15); }
+
+        .table-container { width: 100%; overflow-x: auto; margin: 25px 0; border-radius: 14px; border: 1px solid rgba(59, 130, 246, 0.2); background: rgba(0, 0, 0, 0.2); }
+        .qualification-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
+        .qualification-table th { background: rgba(59, 130, 246, 0.15); color: var(--gold-color); padding: 14px 16px; font-family: 'Poppins', sans-serif; font-weight: 700; border-bottom: 2px solid rgba(59, 130, 246, 0.2); }
+        .qualification-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #e2ede4; vertical-align: middle; }
+        
+        .score-badge { background: rgba(59, 130, 246, 0.15); color: var(--neon-green); padding: 5px 14px; border-radius: 6px; font-weight: 700; font-size: 16px; display: inline-block; }
+        .score-badge.total { background: rgba(239, 68, 68, 0.15); color: var(--danger-color); padding: 5px 14px; border-radius: 6px; font-weight: 700; font-size: 16px; display: inline-block; }
+        .coin-status { background: rgba(59, 130, 246, 0.15); color: var(--blue-coin); padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 15px; border: 1px solid rgba(59, 130, 246, 0.3); }
+
+        .action-button { width: 100%; background: var(--neon-green); color: #ffffff; border: none; padding: 16px; font-size: 16px; font-weight: 700; font-family: 'Poppins', sans-serif; border-radius: 10px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: 0.3s; margin-top: 10px; }
+        .action-button:hover { background: #2563eb; box-shadow: 0 0 25px rgba(59, 130, 246, 0.35); }
+
+        .btn-leaderboard, .btn-arcade-nav { background: rgba(59, 130, 246, 0.08); border: 1.5px solid var(--neon-green); color: var(--neon-green); padding: 12px 24px; font-size: 14px; font-weight: 700; font-family: 'Poppins', sans-serif; border-radius: 10px; cursor: pointer; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; text-transform: uppercase; margin-top: 20px; }
+        .btn-leaderboard:hover { background: var(--neon-green); color: #ffffff; box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); -webkit-box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+        .btn-arcade-nav { border-color: var(--blue-coin); color: var(--blue-coin); background: rgba(59, 130, 246, 0.1); }
+        .btn-arcade-nav:hover { background: var(--blue-coin); color: #fff; box-shadow: 0 0 20px rgba(59, 130, 246, 0.4); }
+
+        .btn-back-nav { margin-top: 20px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.15); color: #a5b5a7; padding: 12px 24px; font-size: 14px; font-weight: 600; border-radius: 10px; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-back-nav:hover { border-color: #ffffff; color: #ffffff; background: rgba(255, 255, 255, 0.02); }
+
+        .flex-buttons { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .btn-minus { background: rgba(255, 118, 118, 0.15); color: var(--danger-color); border: 1px solid rgba(255, 118, 118, 0.3); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; transition: 0.2s; }
+        .btn-minus:hover { background: rgba(255, 118, 118, 0.3); }
+        .btn-delete-record { background: rgba(255, 118, 118, 0.2); color: var(--danger-color); border: 1px solid var(--danger-color); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; transition: 0.2s; }
+        .btn-delete-record:hover { background: var(--danger-color); color: #fff; }
+
+        .arcade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-top: 20px; }
+        .arcade-game-card { background: rgba(255, 255, 255, 0.02); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 25px 15px; cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .arcade-game-card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(255,255,255,0.05); }
+        .arcade-game-card i { font-size: 40px; }
+        .arcade-game-card h4 { font-family: 'Poppins'; font-size: 16px; }
+
+        canvas { display: block; margin: 0 auto; max-width: 100%; box-shadow: 0 15px 40px rgba(0,0,0,0.6); }
+
+        .lobby-box { background: rgba(0, 0, 0, 0.4); border: 1.5px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; margin-bottom: 20px; }
+        .lobby-title { font-family: 'Poppins'; font-size: 16px; color: var(--blue-coin); margin-bottom: 12px; text-align: left; }
+        .lobby-list { display: flex; flex-direction: column; gap: 10px; max-height: 150px; overflow-y: auto; text-align: left; }
+        .lobby-item { background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+        
+        /* Ajuste Dinámico del Tablero */
+        .board-wrapper { 
+            display: grid; 
+            grid-template-columns: repeat(8, 1fr); 
+            grid-template-rows: repeat(8, 1fr); 
+            width: 100%;
+            max-width: 360px; 
+            aspect-ratio: 1 / 1;
+            margin: 15px auto; 
+            border: 4px solid #333; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            box-shadow: 0 15px 40px rgba(0,0,0,0.5); 
+        }
+        .board-square { 
+            width: 100%; 
+            height: 100%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 28px; 
+            cursor: pointer; 
+            user-select: none; 
+            transition: background 0.15s; 
+            position: relative; 
+            overflow: hidden; 
+        }
+        .board-square.selected { background-color: rgba(59, 130, 246, 0.5) !important; }
+        .board-square.valid-move::after { content: ''; width: 12px; height: 12px; background: rgba(239, 68, 68, 0.6); border-radius: 50%; position: absolute; }
+        .game-status-text { font-family: 'Poppins'; font-size: 16px; color: #fff; margin-bottom: 10px; font-weight: bold; }
+
+        .arcade-gameover-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(6, 11, 20, 0.96); border-radius: 24px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100; padding: 30px;
+            animation: fadeInGameOver 0.4s ease-out;
+            border: 2px dashed rgba(255, 118, 118, 0.3);
+        }
+        
+        .go-title { font-family: 'Poppins'; font-weight: 800; font-size: 42px; color: var(--danger-color); text-transform: uppercase; letter-spacing: 4px; text-shadow: 0 0 25px rgba(255, 118, 118, 0.6); margin-bottom: 5px; }
+        .go-subtitle { color: #a5b5a7; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 25px; }
+        .go-stats-box { background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%); border: 2px solid rgba(255,255,255,0.08); padding: 25px; border-radius: 20px; min-width: 320px; margin-bottom: 30px; text-align: left; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
+        .go-stats-box .go-stat-line { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; color: #c4d1c6; }
+        .go-stats-box .go-stat-line strong { font-size: 22px; color: #ffffff; font-family: 'Poppins'; }
+        .go-stats-box .go-stat-line .highlight-coins { color: var(--blue-coin); font-weight: 800; text-shadow: 0 0 10px rgba(59,130,246,0.3); }
+        .go-btn-retry { background: linear-gradient(90deg, #3b82f6, #1d4ed8); color: #fff; border: none; padding: 14px 20px; font-weight: 700; border-radius: 12px; cursor: pointer; margin-bottom: 12px; width: 100%; font-family: 'Poppins'; text-transform: uppercase; letter-spacing: 1px; transition: 0.3s; }
+        .go-btn-retry:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4); }
+        .go-btn-exit { background: rgba(255,255,255,0.05); color: #fff; border: 1px solid rgba(255, 255, 255, 0.15); padding: 14px 20px; font-weight: 600; border-radius: 12px; cursor: pointer; width: 100%; font-family: 'Poppins'; transition: 0.2s; }
+        .go-btn-exit:hover { background: rgba(255,255,255,0.1); }
+
+        .arcade-meta-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin: 20px 0; text-align: left; }
+        .meta-box { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); padding: 15px; border-radius: 14px; }
+        .meta-box h4 { font-family: 'Poppins'; font-size: 14px; color: var(--gold-color); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .meta-box p { font-size: 14px; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(65px, 1fr)); gap: 8px; margin-top: 10px; }
+        .shop-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); padding: 10px 5px; border-radius: 10px; text-align: center; cursor: pointer; transition: 0.2s; font-size: 13px; font-weight: bold; }
+        .shop-item:hover { border-color: var(--danger-color); }
+        .shop-item.active { border-color: var(--blue-coin); background: rgba(59, 130, 246, 0.1); }
+        .shop-item span { display: block; font-size: 11px; margin-top: 3px; color: #aaa; }
+
+        .trivia-box { width: 100%; max-width: 500px; margin: 0 auto; }
+        .trivia-timer { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+        .trivia-timer-bar { height: 100%; width: 100%; background: var(--danger-color); transition: width 0.1s linear; }
+        .trivia-question { font-family: 'Poppins'; font-size: 20px; font-weight: bold; margin-bottom: 25px; line-height: 1.4; }
+        .trivia-options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .trivia-opt { background: rgba(255,255,255,0.04); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; color: white; transition: 0.2s; width: 100%; display: flex; align-items: center; }
+        .trivia-opt:hover { background: rgba(255,255,255,0.08); border-color: white; }
+
+        .google-snake-wrapper { 
+            width: 100%; 
+            max-width: 400px; 
+            margin: 15px auto; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            background-color: #1e3a8a;
+        }
+        .google-snake-header { 
+            background: #1e3a8a; 
+            height: 52px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 0 20px; 
+            font-family: 'Poppins', sans-serif; 
+            font-size: 22px; 
+            font-weight: bold; 
+            color: #ffffff;
+            user-select: none;
+        }
+
+        .global-chat-container {
+            margin-top: 30px; border-top: 2px dashed rgba(59, 130, 246, 0.2); padding-top: 20px; text-align: left;
+        }
+        .chat-box {
+            background: rgba(0, 0, 0, 0.4); border: 1.5px solid rgba(59, 130, 246, 0.15); border-radius: 16px; height: 240px; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;
+        }
+        .chat-msg {
+            font-size: 14px; background: rgba(255,255,255,0.04); padding: 10px 14px; border-radius: 14px; border-left: 4px solid var(--blue-coin); max-width: 85%; line-height: 1.4; align-self: flex-start; transition: all 0.2s;
+        }
+        .chat-msg.my-message {
+            border-left: 4px solid var(--danger-color); background: rgba(239, 68, 68, 0.06); align-self: flex-end;
+        }
+        .chat-msg strong { color: var(--gold-color); font-size: 13px; font-family: 'Poppins'; }
+        .chat-msg .badge-sec { background: rgba(59, 130, 246, 0.2); color: var(--blue-coin); font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-left: 6px; font-weight: bold; text-transform: uppercase; }
+        .chat-msg p { margin-top: 4px; color: #e2ede4; word-break: break-word; }
+        .chat-input-row { display: flex; gap: 10px; }
+        .chat-input-row input { flex: 1; padding: 14px; background: #0c1220; border: 1.5px solid rgba(59, 130, 246, 0.2); border-radius: 12px; color: #ffffff; outline: none; font-size: 14px; font-family: 'Urbanist'; }
+        .chat-input-row input:focus { border-color: var(--blue-coin); box-shadow: 0 0 10px rgba(59,130,246,0.2); }
+        .chat-btn-send { background: var(--blue-coin); color: #fff; border: none; padding: 0 22px; font-weight: 700; border-radius: 12px; cursor: pointer; transition: 0.2s; font-family: 'Poppins'; font-size: 14px; }
+        .chat-btn-send:hover { background: #7cc0ff; transform: scale(1.02); }
+        
+        .mobile-controls { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 10px; 
+            width: 180px; 
+            margin: 20px auto 0 auto; 
+            justify-items: center; 
+        }
+        .flappy-mobile-controls, .pong-mobile-controls { display: none; }
+        
+        .mbtn { 
+            background: rgba(255, 255, 255, 0.06); 
+            border: 2px solid var(--neon-green); 
+            color: white; 
+            border-radius: 50%; 
+            width: 50px; 
+            height: 50px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            cursor: pointer; 
+            font-size: 18px; 
+            transition: 0.1s; 
+            outline: none; 
+        }
+        .mbtn:active { 
+            background: var(--neon-green); 
+            color: #fff; 
+            box-shadow: 0 0 15px var(--neon-green); 
+        }
+        @media (max-width: 991px) { 
+            .mobile-controls { display: grid; } 
+            .flappy-mobile-controls, .pong-mobile-controls { display: flex !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        
+        <div id="screen-lock" class="card">
+            <div class="logo-area"><i class="fa-solid fa-shield-halved"></i></div>
+            <h1 class="title-main">CONTROL DE CONDUCTA, INDISCIPLINA & ARENA DE MINIJUEGOS</h1>
+            <p class="institution-name">I.E. José Carlos Mariátegui</p>
+            <div class="role-grid">
+                <div class="btn-role" onclick="enterStudentFlow()"><i class="fa-solid fa-user-graduate"></i><span>Estudiantes (5°)</span></div>
+                <div class="btn-role" onclick="enterTeacherFlow()"><i class="fa-solid fa-chalkboard-user"></i><span>Profesores</span></div>
+            </div>
+        </div>
+
+        <div id="screen-student-section" class="card hidden">
+            <h2 class="section-title">Ruta del Estudiante: 5° Grado</h2>
+            <div class="selection-grid">
+                <script>
+                    const sec = ['A','B','C','D','E','F','G'];
+                    sec.forEach(s => document.write(`<div class="grid-item" onclick="selectSection('${s}')">Sección ${s}</div>`));
+                </script>
+            </div>
+            <button class="btn-back-nav" onclick="navigateTo('screen-lock')"><i class="fa-solid fa-arrow-left"></i> Volver</button>
+        </div>
+
+        <div id="screen-student-input" class="card hidden">
+            <h2 class="section-title" id="student-input-title">Identificación</h2>
+            <div class="form-container">
+                <div class="form-group">
+                    <label for="student-fullname">Nombres y Apellidos Completos:</label>
+                    <input type="text" id="student-fullname" placeholder="Ej. Juan Pérez Mendoza" autocomplete="off" oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g, '')">
+                </div>
+                <button class="action-button" onclick="processStudentReport()">Guardar Registro</button>
+            </div>
+            <button class="btn-back-nav" onclick="navigateTo('screen-student-section')"><i class="fa-solid fa-arrow-left"></i> Atrás</button>
+        </div>
+
+        <div id="screen-student-result" class="card hidden">
+            <div class="coin-status" style="float: right;"><i class="fa-solid fa-coins"></i> <span class="global-coins-display">0</span> JCM Coins</div>
+            <div style="clear: both;"></div>
+            <h2 class="section-title">Reporte de Convivencia Escolar</h2>
+            <p class="section-instruction" id="student-summary-text"></p>
+
+            <div class="table-container">
+                <table class="qualification-table">
+                    <thead><tr><th>Criterio de Evaluación / Actividad</th><th>Detalle institucional</th><th>Nota / Registro</th></tr></thead>
+                    <tbody id="student-marks-body"></tbody>
+                </table>
+            </div>
+
+            <div class="flex-buttons">
+                <button class="btn-arcade-nav" onclick="openArcadeMenu()"><i class="fa-solid fa-gamepad"></i> Módulo de Juegos</button>
+                <button class="btn-leaderboard" onclick="showSectionLeaderboard()"><i class="fa-solid fa-trophy"></i> Clasificación</button>
+                <button class="btn-back-nav" onclick="resetStudentFlow()"><i class="fa-solid fa-arrow-right-to-bracket"></i> Volver al Inicio</button>
+            </div>
+
+            <!-- Caja de Chat Global / Privado -->
+            <div class="global-chat-container">
+                <h3 style="font-family:'Poppins'; font-size:16px; color:var(--blue-coin); margin-bottom:10px;">
+                    <i class="fa-solid fa-comments"></i> <span id="chat-header-title">Chat Estudiantil Mariátegui (Servidor Público)</span>
+                </h3>
+                
+                <div id="chat-private-indicator" style="display:none; background:rgba(239,68,68,0.12); border:1px solid var(--purple-pong); padding:8px 14px; border-radius:10px; margin-bottom:10px; font-size:13px; justify-content:space-between; align-items:center;">
+                    <span>🔒 Susurrando en privado a: <strong id="chat-private-target-name" style="color:var(--gold-color);"></strong></span>
+                    <button onclick="exitPrivateChat()" style="background:var(--danger-color); border:none; color:white; padding:4px 10px; font-size:11px; font-weight:bold; border-radius:6px; cursor:pointer; font-family:'Poppins';">Salir al Público</button>
+                </div>
+
+                <div class="chat-box" id="student-live-chatbox"></div>
+                <div class="chat-input-row">
+                    <input type="text" id="student-chat-msg-input" placeholder="Escribe un mensaje para todos los servidores..." onkeydown="if(event.key==='Enter') sendLiveChatMessage()">
+                    <button class="chat-btn-send" onclick="sendLiveChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Módulo Arcade -->
+        <div id="screen-arcade-menu" class="card hidden">
+            <div class="coin-status"><i class="fa-solid fa-coins"></i> <span class="global-coins-display">0</span> JCM Coins</div>
+            <h2 class="section-title">Mariátegui Servidor Arcade</h2>
+            
+            <div class="arcade-grid">
+                <div class="arcade-game-card" onclick="openGame('snake')" style="border-color:#3b82f6;">
+                    <i class="fa-solid fa-worm" style="color: #3b82f6;"></i>
+                    <h4>Google Snake</h4>
+                    <p style="font-size:11px; color:#aaa;">Paredes Libres</p>
+                </div>
+                <div class="arcade-game-card" onclick="openGame('flappy')" style="border-color:var(--danger-color);">
+                    <i class="fa-solid fa-dove" style="color: var(--danger-color);"></i>
+                    <h4>Flappy Bird</h4>
+                    <p style="font-size:11px; color:#aaa;">Fiel Original HD</p>
+                </div>
+                <div class="arcade-game-card" onclick="openGame('pong')" style="border-color:var(--blue-coin);">
+                    <i class="fa-solid fa-table-tennis-paddle-ball" style="color: var(--blue-coin);"></i>
+                    <h4>Ping Pong</h4>
+                    <p style="font-size:11px; color:#aaa;">Física Veloz</p>
+                </div>
+                <div class="arcade-game-card" onclick="openGame('trivia')" style="border-color:var(--gold-color);">
+                    <i class="fa-solid fa-circle-question" style="color: var(--gold-color);"></i>
+                    <h4>Trivia JCM</h4>
+                    <p style="font-size:11px; color:#aaa;">Adivinar Mente</p>
+                </div>
+                <div class="arcade-game-card" onclick="openGame('chess')" style="border-color:var(--blue-coin);">
+                    <i class="fa-solid fa-chess" style="color: var(--blue-coin);"></i>
+                    <h4>Ajedrez JCM</h4>
+                    <p style="font-size:11px; color:#aaa;">Niveles Graduados</p>
+                </div>
+                <div class="arcade-game-card" onclick="openGame('checkers')" style="border-color:var(--danger-color);">
+                    <i class="fa-solid fa-circle-dot" style="color: var(--danger-color);"></i>
+                    <h4>Damas Especial</h4>
+                    <p style="font-size:11px; color:#aaa;">Táctica Escolar</p>
+                </div>
+            </div>
+
+            <div class="arcade-meta-row">
+                <div class="meta-box">
+                    <h4><i class="fa-solid fa-ranking-star"></i> Salón de Récords</h4>
+                    <p><span>Snake Máximo:</span> <strong id="rec-snake" style="color:white">0</strong></p>
+                    <p><span>Flappy Bird Máximo:</span> <strong id="rec-flappy" style="color:white">0</strong></p>
+                    <p><span>Pong Máximo:</span> <strong id="rec-pong" style="color:white">0</strong></p>
+                    <p><span>Racha Trivia:</span> <strong id="rec-trivia" style="color:white">0</strong></p>
+                </div>
+                <div class="meta-box">
+                    <h4><i class="fa-solid fa-basket-shopping"></i> Tienda de Skins (Snake/Flappy)</h4>
+                    <div class="shop-grid">
+                        <div id="skin-classic" class="shop-item active" onclick="buySkin('classic', 0)">Azul<span>Activo</span></div>
+                        <div id="skin-rojo" class="shop-item" onclick="buySkin('rojo', 20)">Rojo<span>20 C</span></div>
+                        <div id="skin-verde" class="shop-item" onclick="buySkin('verde', 35)">Verde<span>35 C</span></div>
+                        <div id="skin-gold" class="shop-item" onclick="buySkin('gold', 60)">Oro<span>60 C</span></div>
+                        <div id="skin-auxiliar" class="shop-item" onclick="buySkin('auxiliar', 100)">Auxiliar<span>100 C</span></div>
+                        <div id="skin-fuego" class="shop-item" onclick="buySkin('fuego', 150)">Fuego 🔥<span>150 C</span></div>
+                        <div id="skin-g5" class="shop-item" onclick="buySkin('g5', 200)">Fénix G5 ⚡<span>200 C</span></div>
+                        <div id="skin-rgb" class="shop-item" style="border: 1px dashed var(--danger-color);" onclick="buySkin('rgb', 500)">RGB<span>500 C</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-back-nav" onclick="navigateTo('screen-student-result')"><i class="fa-solid fa-arrow-left"></i> Volver a mi Perfil</button>
+        </div>
+
+        <!-- Contenedores de Canvas de Juegos -->
+        <div id="game-container-snake" class="card hidden">
+            <div id="go-overlay-snake" class="arcade-gameover-overlay hidden">
+                <h3 class="go-title">PARTIDA TERMINADA</h3>
+                <div class="go-subtitle">Google Snake Arena</div>
+                <div class="go-stats-box">
+                    <div class="go-stat-line">Puntaje: <strong id="go-score-snake">0</strong></div>
+                    <div class="go-stat-line">Coins: <strong id="go-coins-snake" class="highlight-coins">+0</strong></div>
+                </div>
+                <div style="width: 100%; max-width: 320px;">
+                    <button class="go-btn-retry" onclick="startSnakeGame()"><i class="fa-solid fa-rotate-right"></i> Jugar de Nuevo</button>
+                    <button class="go-btn-exit" onclick="closeArcadeGame()"><i class="fa-solid fa-door-open"></i> Menú Principal</button>
+                </div>
+            </div>
+            <div class="google-snake-wrapper">
+                <div class="google-snake-header">
+                    <span><i class="fa-solid fa-apple-whole" style="color: #ef4444; margin-right: 10px;"></i><span id="snake-score">0</span></span>
+                    <span style="display: flex; gap: 18px; font-size: 16px; opacity: 0.85; align-items: center;"><i class="fa-solid fa-expand"></i><i class="fa-solid fa-volume-high"></i><i class="fa-solid fa-xmark" style="cursor: pointer; font-size: 20px;" onclick="closeArcadeGame()"></i></span>
+                </div>
+                <canvas id="snakeCanvas" width="400" height="400"></canvas>
+            </div>
+            <div class="mobile-controls">
+                <div></div><button class="mbtn" onclick="handleMobileKey('arrowup')"><i class="fa-solid fa-arrow-up"></i></button><div></div>
+                <button class="mbtn" onclick="handleMobileKey('arrowleft')"><i class="fa-solid fa-arrow-left"></i></button><div></div><button class="mbtn" onclick="handleMobileKey('arrowright')"><i class="fa-solid fa-arrow-right"></i></button>
+                <div></div><button class="mbtn" onclick="handleMobileKey('arrowdown')"><i class="fa-solid fa-arrow-down"></i></button><div></div>
+            </div>
+            <button class="btn-back-nav" onclick="closeArcadeGame()">Volver</button>
+        </div>
+
+        <div id="game-container-flappy" class="card hidden">
+            <div id="go-overlay-flappy" class="arcade-gameover-overlay hidden">
+                <h3 class="go-title">GAME OVER</h3>
+                <div class="go-subtitle">Flappy Bird Original Arena</div>
+                <div class="go-stats-box">
+                    <div class="go-stat-line">Puntaje: <strong id="go-score-flappy">0</strong></div>
+                    <div class="go-stat-line">Coins Ganadas: <strong id="go-coins-flappy" class="highlight-coins">+0</strong></div>
+                </div>
+                <div style="width: 100%; max-width: 320px;">
+                    <button class="go-btn-retry" onclick="startFlappyGame()"><i class="fa-solid fa-rotate-right"></i> Reintentar</button>
+                    <button class="go-btn-exit" onclick="closeArcadeGame()"><i class="fa-solid fa-door-open"></i> Menú</button>
+                </div>
+            </div>
+            <h2 class="section-title" style="color: var(--blue-coin); margin-bottom: 10px;">Flappy Bird HD</h2>
+            <canvas id="flappyCanvas" width="360" height="500" style="background:#1e3a8a; border-radius:12px; border:4px solid #fff;"></canvas>
+            <div class="flappy-mobile-controls" style="justify-content: center; margin-top: 15px;">
+                <button class="action-button" style="background: var(--danger-color); color: #fff; max-width: 220px; margin-top: 0;" id="flappyMobileBtn"><i class="fa-solid fa-angles-up"></i> VOLAR / TAP</button>
+            </div>
+            <button class="btn-back-nav" onclick="closeArcadeGame()">Salir</button>
+        </div>
+
+        <div id="game-container-pong" class="card hidden">
+            <div id="go-overlay-pong" class="arcade-gameover-overlay hidden">
+                <h3 class="go-title">FIN DEL PELOTEO</h3>
+                <div class="go-subtitle">Ping Pong de Neón</div>
+                <div class="go-stats-box">
+                    <div class="go-stat-line">Rebotes logrados: <strong id="go-score-pong">0</strong></div>
+                    <div class="go-stat-line">Coins: <strong id="go-coins-pong" class="highlight-coins">+0</strong></div>
+                </div>
+                <div style="width: 100%; max-width: 320px;">
+                    <button class="go-btn-retry" onclick="startPongGame(pongDifficulty)"><i class="fa-solid fa-rotate-right"></i> Revancha</button>
+                    <button class="go-btn-exit" onclick="closeArcadeGame()"><i class="fa-solid fa-door-open"></i> Salir</button>
+                </div>
+            </div>
+            <h2 class="section-title" style="color: var(--blue-coin); margin-bottom:10px;">Cyber Ping Pong VS IA</h2>
+            <div id="pong-menu">
+                <p class="section-instruction">Elige la dificultad del oponente virtual:</p>
+                <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 15px;">
+                    <button class="action-button" style="background:var(--blue-coin); margin-top:0;" onclick="startPongGame('facil')">Fácil</button>
+                    <button class="action-button" style="background:var(--gold-color); color:#000; margin-top:0;" onclick="startPongGame('dificil')">Difícil</button>
+                    <button class="action-button" style="background:var(--danger-color); margin-top:0;" onclick="startPongGame('extremo')">Extremo</button>
+                </div>
+            </div>
+            <div id="pong-game-area" class="hidden">
+                <canvas id="pongCanvas" width="600" height="400" style="background:#050706; border-radius:12px; border:3px solid var(--blue-coin);"></canvas>
+                <div class="pong-mobile-controls" style="justify-content: center; gap: 30px; margin-top: 15px;">
+                    <button class="mbtn" onclick="pongPlayer.y = Math.max(0, pongPlayer.y - 45);"><i class="fa-solid fa-arrow-up"></i></button>
+                    <button class="mbtn" onclick="pongPlayer.y = Math.min(320, pongPlayer.y + 45);"><i class="fa-solid fa-arrow-down"></i></button>
+                </div>
+            </div>
+            <button class="btn-back-nav" onclick="closeArcadeGame()">Salir</button>
+        </div>
+
+        <div id="game-container-trivia" class="card hidden">
+            <div id="go-overlay-trivia" class="arcade-gameover-overlay hidden">
+                <h3 class="go-title">TIEMPO FUERA</h3>
+                <div class="go-subtitle">Trivia Desafío Intelectual</div>
+                <div class="go-stats-box">
+                    <div class="go-stat-line">Racha de Aciertos: <strong id="go-score-trivia">0</strong></div>
+                    <div class="go-stat-line">Coins acumuladas: <strong id="go-coins-trivia" class="highlight-coins">+0</strong></div>
+                </div>
+                <div style="width: 100%; max-width: 320px;">
+                    <button class="go-btn-retry" onclick="startTriviaGame()"><i class="fa-solid fa-rotate-right"></i> Nueva Trivia</button>
+                    <button class="go-btn-exit" onclick="closeArcadeGame()"><i class="fa-solid fa-door-open"></i> Menú</button>
+                </div>
+            </div>
+            <h2 class="section-title" style="color: var(--danger-color); margin-bottom: 5px;">Adivina la Respuesta</h2>
+            <p style="margin-bottom: 15px;">Racha actual: <span id="trivia-streak" style="color:var(--blue-coin); font-weight:bold; font-size:18px;">0</span></p>
+            <div class="trivia-box">
+                <div class="trivia-timer"><div id="trivia-bar" class="trivia-timer-bar"></div></div>
+                <div id="trivia-question-text" class="trivia-question">Cargando pregunta...</div>
+                <div class="trivia-options-grid" id="trivia-options-box"></div>
+            </div>
+            <button class="btn-back-nav" onclick="closeArcadeGame()" style="margin-top:30px;">Salir</button>
+        </div>
+
+        <div id="game-container-chess" class="card hidden">
+            <div id="go-overlay-chess" class="arcade-gameover-overlay hidden">
+                <h3 class="go-title" id="go-title-chess">¡VICTORIA!</h3>
+                <div class="go-subtitle">Ajedrez Escolar JCM</div>
+                <div class="go-stats-box">
+                    <div class="go-result-chess">Resultado: <strong id="go-result-chess">¡Jaque Mate Supremo!</strong></div>
+                    <div class="go-stat-line">Coins: <strong id="go-coins-chess" class="highlight-coins">+100</strong></div>
+                </div>
+                <div style="width: 100%; max-width: 320px;">
+                    <button class="go-btn-retry" onclick="openGame('chess')"><i class="fa-solid fa-rotate-right"></i> Jugar de Nuevo</button>
+                    <button class="go-btn-exit" onclick="closeArcadeGame()"><i class="fa-solid fa-door-open"></i> Menú Principal</button>
+                </div>
+            </div>
+            <h2 class="section-title" style="color: var(--blue-coin);"><i class="fa-solid fa-chess"></i> Ajedrez JCM</h2>
+            <div id="chess-menu">
+                <p class="section-instruction">Elige el modo de juego y nivel estratégico:</p>
+                <div class="form-group">
+                    <select id="chess-diff-select">
+                        <option value="facil">IA: Fácil</option>
+                        <option value="medio">IA: Medio</option>
+                        <option value="dificil">IA: Difícil</option>
+                        <option value="extremo">IA: Extremo</option>
+                        <option value="dios">IA: DIOS ⚡</option>
+                    </select>
+                </div>
+                <button class="action-button" style="background:var(--blue-coin);" onclick="setupChessMode('ia')"><i class="fa-solid fa-robot"></i> Jugar contra Computadora</button>
+                <button class="action-button" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.2);" onclick="setupChessMode('server')"><i class="fa-solid fa-server"></i> Buscar Servidor / Crear Sala</button>
+            </div>
+            <div id="chess-lobby" class="hidden">
+                <div class="lobby-box">
+                    <div class="lobby-title"><i class="fa-solid fa-circle-dot" style="color:var(--blue-coin);"></i> Salas abiertas de alumnos en Red:</div>
+                    <div class="lobby-list" id="chess-room-list"></div>
+                </div>
+                <button class="action-button" onclick="createOnlineRoom('chess')">Crear Nueva Sala de Ajedrez</button>
+            </div>
+            <div id="chess-board-area" class="hidden">
+                <div class="game-status-text" id="chess-status">Turno: Blancas</div>
+                <div id="chess-taunt" style="font-family:'Poppins'; margin-bottom:15px; min-height:85px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;">
+                    <span id="chess-taunt-emoji" style="font-size: 48px; line-height: 1;">│</span>
+                    <span id="chess-taunt-text" style="font-size: 14px; color: var(--danger-color); font-weight: 700;"></span>
+                </div>
+                <div class="board-wrapper" id="chessBoard"></div>
+            </div>
+            <button class="btn-back-nav" onclick="closeArcadeGame()">Volver al Menú</button>
+        </div>
+
+        <div id="game-container-checkers" class="card hidden">
+            <div id="go-overlay-checkers" class="arcade-gameover-overlay hidden">
+                <h3 class="go-title" id="go-title-checkers">¡VICTORIA!</h3>
+                <div class="go-subtitle">Damas Especiales JCM</div>
+                <div class="go-stats-box">
+                    <div class="go-stat-line">Resultado: <strong id="go-result-checkers">¡Dominación Total!</strong></div>
+                    <div class="go-stat-line">Coins: <strong id="go-coins-checkers" class="highlight-coins">+100</strong></div>
+                </div>
+                <div style="width: 100%; max-width: 320px;">
+                    <button class="go-btn-retry" onclick="openGame('checkers')"><i class="fa-solid fa-rotate-right"></i> Jugar de Nuevo</button>
+                    <button class="go-btn-exit" onclick="closeArcadeGame()"><i class="fa-solid fa-door-open"></i> Menú Principal</button>
+                </div>
+            </div>
+            <h2 class="section-title" style="color: var(--danger-color);"><i class="fa-solid fa-circle-dot"></i> Damas Especiales</h2>
+            <div id="checkers-menu">
+                <p class="section-instruction">Elige la potencia de cálculo de la CPU:</p>
+                <div class="form-group">
+                    <select id="checkers-diff-select">
+                        <option value="facil">IA: Fácil</option>
+                        <option value="medio">IA: Medio</option>
+                        <option value="dificil">IA: Difícil</option>
+                        <option value="extremo">IA: Extremo</option>
+                        <option value="dios">IA: DIOS ⚡</option>
+                    </select>
+                </div>
+                <button class="action-button" style="background:var(--danger-color);" onclick="setupCheckersMode('ia')"><i class="fa-solid fa-robot"></i> Jugar contra Computadora</button>
+                <button class="action-button" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.2);" onclick="setupCheckersMode('server')"><i class="fa-solid fa-server"></i> Buscar Servidor / Crear Sala</button>
+            </div>
+            <div id="checkers-lobby" class="hidden">
+                <div class="lobby-box">
+                    <div class="lobby-title"><i class="fa-solid fa-circle-dot" style="color:var(--blue-coin);"></i> Jugadores buscando emparejamiento de 5to:</div>
+                    <div class="lobby-list" id="checkers-room-list"></div>
+                </div>
+                <button class="action-button" style="background:var(--danger-color);" onclick="createOnlineRoom('checkers')">Crear Sala de Reto</button>
+            </div>
+            <div id="checkers-board-area" class="hidden">
+                <div class="game-status-text" id="checkers-status">Turno: Rojas</div>
+                <div id="checkers-taunt" style="font-family:'Poppins'; margin-bottom:15px; min-height:85px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;">
+                    <span id="checkers-taunt-emoji" style="font-size: 48px; line-height: 1;">│</span>
+                    <span id="checkers-taunt-text" style="font-size: 14px; color: var(--gold-color); font-weight: 700;"></span>
+                </div>
+                <div class="board-wrapper" id="checkersBoard"></div>
+            </div>
+            <button class="btn-back-nav" onclick="closeArcadeGame()">Volver al Menú</button>
+        </div>
+
+        <div id="screen-leaderboard" class="card hidden">
+            <h2 class="section-title" id="leaderboard-title">Clasificación</h2>
+            <div class="table-container"><table class="qualification-table"><thead><tr><th style="text-align: center;">Puesto</th><th>Estudiante</th><th style="text-align: center;">Puntaje (Máx 80)</th></tr></thead><tbody id="leaderboard-body"></tbody></table></div>
+            <button class="btn-back-nav" onclick="navigateTo('screen-student-result')"><i class="fa-solid fa-arrow-left"></i> Volver</button>
+        </div>
+
+        <!-- Panel del Profesor -->
+        <div id="screen-teacher-login" class="card hidden">
+            <h2 class="section-title">Acceso Restringido: Docentes</h2>
+            <div class="form-container">
+                <div class="form-group">
+                    <label for="teacher-course">Asignatura:</label>
+                    <select id="teacher-course">
+                        <option value="Matemática">Matemática</option>
+                        <option value="Comunicación">Comunicación</option>
+                        <option value="Ciencias Sociales">Ciencias Sociales</option>
+                        <option value="Desarrollo Personal, Ciudadanía y Cívica (DPCC)">Desarrollo Personal, Ciudadanía y Cívica (DPCC)</option>
+                        <option value="Ciencia y Tecnología">Ciencia y Tecnología</option>
+                        <option value="Arte y Cultura">Arte y Cultura</option>
+                        <option value="Educación Física">Educación Física</option>
+                        <option value="Educación Religiosa">Educación Religiosa</option>
+                        <option value="Inglés">Inglés</option>
+                        <option value="Educación para el Trabajo (EPT)">Educación para el Trabajo (EPT)</option>
+                        <option value="Tutoría y Orientación Educativa">Tutoría y Orientación Educativa</option>
+                    </select>
+                </div>
+                <div class="form-group"><label for="teacher-pass">Contraseña:</label><input type="password" id="teacher-pass" placeholder="••••"></div>
+                <button class="action-button" onclick="handleTeacherLogin()">Verificar Identity</button>
+            </div>
+            <button class="btn-back-nav" onclick="navigateTo('screen-lock')"><i class="fa-solid fa-arrow-left"></i> Volver al Inicio</button>
+        </div>
+
+        <div id="screen-teacher-panel" class="card hidden">
+            <h2 class="section-title" id="panel-admin-title">Panel de Control de Disciplina</h2>
+            <p class="section-instruction" id="teacher-welcome-msg"></p>
+
+            <div class="form-container" style="max-width: 100%; margin-bottom: 25px; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 14px; border: 1px solid rgba(59, 130, 246, 0.1);">
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div style="flex: 1;"><select id="manage-section"><option value="A">Sección A</option><option value="B">Sección B</option><option value="C">Sección C</option><option value="D">Sección D</option><option value="E">Sección E</option><option value="F">Sección F</option><option value="G">Sección G</option></select></div>
+                    <div style="flex: 2;"><input type="text" id="manage-name" placeholder="Escribe el Nombre del Alumno"></div>
+                    <div><button class="action-button" style="margin-top:0; padding: 14px 24px;" onclick="searchOrCreateStudentInTeacher()">Cargar Alumno</button></div>
+                </div>
+                <div style="margin-top: 15px; text-align: center; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn-leaderboard" style="margin-top: 0; border-color: var(--blue-coin); color: var(--blue-coin);" onclick="viewSectionTableAdmin()"><i class="fa-solid fa-table-list"></i> Ver Tabla de Sección</button>
+                    <button class="btn-leaderboard" style="margin-top: 0; border-color: var(--danger-color); color: var(--danger-color);" onclick="viewAllStudentsOrderedBySection()"><i class="fa-solid fa-arrow-down-a-z"></i> Ver Todos Ordenados por Sección</button>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 25px; text-align: left;">
+                <label for="teacher-search-input" style="color: var(--blue-coin); font-weight: 600;"><i class="fa-solid fa-magnifying-glass"></i> Buscador de Alumnos Registrados:</label>
+                <input type="text" id="teacher-search-input" placeholder="Escribe el nombre del estudiante para filtrar la tabla al instante..." oninput="filterTeacherTables()">
+            </div>
+
+            <div id="admin-section-table-box" class="table-container hidden"><table class="qualification-table"><thead><tr><th>Alumno (Haz click para editar directo)</th><th>Sección</th><th>Promedio Conducta</th><th>Eliminar</th></tr></thead><tbody id="admin-section-table-body"></tbody></table></div>
+            
+            <div id="admin-all-ordered-table-box" class="table-container hidden">
+                <table class="qualification-table">
+                    <thead><tr><th>Alumno (Haz click para editar directo)</th><th>Sección</th><th>Promedio Conducta</th></tr></thead>
+                    <tbody id="admin-all-ordered-table-body"></tbody>
+                </table>
+            </div>
+
+            <div id="teacher-management-area" class="hidden">
+                <div class="form-group hidden" id="admin-rename-group" style="margin-bottom: 20px;"><label style="color:var(--danger-color)">[PERMISO HESOYAM] Editar Nombre:</label><div style="display:flex; gap:10px;"><input type="text" id="admin-new-name-input"><button class="action-button" style="margin-top:0; width:auto; background:var(--danger-color);" onclick="executeAdminRename()">Guardar</button></div></div>
+                <h3 id="current-student-managed" style="text-align: left; margin-bottom: 10px; font-family:'Poppins'; color: var(--blue-coin);"></h3>
+                <div class="table-container">
+                    <table class="qualification-table">
+                        <thead><tr><th>Criterio</th><th>Nota Actual</th><th>Acción Disciplinaria</th></tr></thead>
+                        <tbody>
+                            <tr><td>Asistencia y Puntualidad</td><td><span class="score-badge" id="m-nota-0">20</span></td><td><button class="btn-minus" onclick="subtractPoint(0)">Restar 1 Pto</button> <button class="btn-minus" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);" onclick="addPoint(0)">Sumar 1 Pto</button> <input type="number" id="direct-score-0" class="admin-only-input hidden" min="0" max="20" style="width:65px; display:inline-block; margin-left:10px; padding:4px; background:#000; color:#fff;" onchange="executeDirectScore(0)"></td></tr>
+                            <tr><td>Uso de Uniforme Escolar</td><td><span class="score-badge" id="m-nota-1">20</span></td><td><button class="btn-minus" onclick="subtractPoint(1)">Restar 1 Pto</button> <button class="btn-minus" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);" onclick="addPoint(1)">Sumar 1 Pto</button> <input type="number" id="direct-score-1" class="admin-only-input hidden" min="0" max="20" style="width:65px; display:inline-block; margin-left:10px; padding:4px; background:#000; color:#fff;" onchange="executeDirectScore(1)"></td></tr>
+                            <tr><td>Conducta y Vocabulario</td><td><span class="score-badge" id="m-nota-2">20</span></td><td><button class="btn-minus" onclick="subtractPoint(2)">Restar 1 Pto</button> <button class="btn-minus" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);" onclick="addPoint(2)">Sumar 1 Pto</button> <input type="number" id="direct-score-2" class="admin-only-input hidden" min="0" max="20" style="width:65px; display:inline-block; margin-left:10px; padding:4px; background:#000; color:#fff;" onchange="executeDirectScore(2)"></td></tr>
+                            <tr><td>Responsabilidad Académica</td><td><span class="score-badge" id="m-nota-3">20</span></td><td><button class="btn-minus" onclick="subtractPoint(3)">Restar 1 Pto</button> <button class="btn-minus" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);" onclick="addPoint(3)">Sumar 1 Pto</button> <input type="number" id="direct-score-3" class="admin-only-input hidden" min="0" max="20" style="width:65px; display:inline-block; margin-left:10px; padding:4px; background:#000; color:#fff;" onchange="executeDirectScore(3)"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Consola de Moderación y Chat de Docentes -->
+            <div id="admin-chat-moderation-area" class="hidden" style="margin-top: 25px; text-align: left; background: rgba(255,118,118,0.05); padding: 20px; border-radius: 14px; border: 1px dashed rgba(255,118,118,0.3);">
+                <h3 style="font-family:'Poppins'; font-size:16px; color:var(--danger-color); margin-bottom:12px;"><i class="fa-solid fa-shield-halved"></i> Monitoreo de Chat General</h3>
+                <div id="admin-chat-list" style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;"></div>
+                
+                <div id="teacher-reply-box" style="display:none; background:rgba(59, 130, 246,0.1); padding:12px; border-radius:10px; border:1px solid var(--blue-coin);">
+                    <span style="font-size:13px; color:var(--blue-coin);">Respondiendo privado a: <strong id="teacher-reply-target"></strong></span>
+                    <div style="display:flex; gap:10px; margin-top:6px;">
+                        <input type="text" id="teacher-reply-input" placeholder="Escribe tu respuesta privada..." style="flex:1; padding:10px; background:#0c1220; border:1px solid var(--blue-coin); border-radius:8px; color:#fff;" onkeydown="if(event.key==='Enter') sendTeacherPrivateMessage()">
+                        <button onclick="sendTeacherPrivateMessage()" style="background:var(--blue-coin); color:#fff; border:none; padding:0 15px; border-radius:8px; font-weight:bold; cursor:pointer;">Enviar</button>
+                        <button onclick="document.getElementById('teacher-reply-box').style.display='none'" style="background:var(--danger-color); color:#fff; border:none; padding:0 10px; border-radius:8px; cursor:pointer;">X</button>
+                    </div>
+                    <div id="teacher-private-log" style="max-height:80px; overflow-y:auto; font-size:12px; color:#aaa; margin-top:8px; display:flex; flex-direction:column; gap:4px;"></div>
+                </div>
+            </div>
+
+            <div id="modo-dios-console" class="hidden" style="margin-top: 25px; background: rgba(239, 68, 68, 0.05); border: 2px dashed var(--danger-color); padding: 20px; border-radius: 14px; text-align: left;">
+                <h3 style="font-family:'Poppins'; color: var(--danger-color); margin-bottom: 15px;"><i class="fa-solid fa-bolt"></i> Consola Suprema: Modo Dios JCM</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px;">
+                        <h4 style="color: var(--blue-coin); font-size: 14px; margin-bottom: 8px;">💵 CONTROL MONEDAS</h4>
+                        <button class="btn-minus" style="background:var(--blue-coin); color:#fff; width:100%; margin-bottom:8px;" onclick="cheatInflacion()">Generar Inflación (Coins x2)</button>
+                        <button class="btn-minus" style="background:var(--danger-color); color:#fff; width:100%;" onclick="cheatInyectarCoins()">Inyectar 999k Coins</button>
+                        <button class="btn-minus" style="background:#fff; color:#000; width:100%;" onclick="cheatResetCoins()">Dejar Monedas en 0</button>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px;">
+                        <h4 style="color: var(--blue-coin); font-size: 14px; margin-bottom: 8px;">🕹️ HACKS ARCADE</h4>
+                        <label style="display:block; font-size:13px; margin-bottom:6px; cursor:pointer;"><input type="checkbox" id="chk-god-flappy" onchange="godModeFlappy = this.checked"> Flappy Inmortal</label>
+                        <label style="display:block; font-size:13px; margin-bottom:6px; cursor:pointer;"><input type="checkbox" id="chk-reveal-trivia" onchange="revealTrivia = this.checked"> Reveal Trivia</label>
+                        <label style="display:block; font-size:13px; cursor:pointer;"><input type="checkbox" id="chk-matrix-snake" onchange="snakeSpeedDelay = this.checked ? 250 : 110"> Snake Lento (Matrix)</label>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px;">
+                        <h4 style="color: #fff; font-size: 14px; margin-bottom: 8px;">⚖️ ORDEN Y CONTROL</h4>
+                        <button class="btn-minus" style="background:var(--danger-color); color:#fff; width:100%;" onclick="cheatIndulto()">Indulto (Notas a 20)</button>
+                        <button class="btn-minus" style="background:var(--blue-coin); color:#fff; width:100%; margin-top:8px;" onclick="cheatBorrarEstudianteActual()">Borrar Alumno Registrado</button>
+                        <button class="btn-minus" style="background:#ff3333; color:#fff; width:100%; margin-top:8px;" onclick="cheatBorrarTodosLosRegistros()">Borrar Todos los Usuarios</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-back-nav" onclick="logoutTeacher()"><i class="fa-solid fa-lock"></i> Cerrar Sesión</button>
+        </div>
+
+    </div>
+
+    <!-- Motores lógicos -->
+    <script>
+        let studentData = { name: "", section: "A", scores: [20, 20, 20, 20], gamesPlayed: [] };
+        let jcmCoins = 100;
+        let highScores = { snake: 0, flappy: 0, pong: 0, trivia: 0 };
+        let unlockedSkins = ['classic'];
+        let activeSkin = 'classic';
+        let keysPressed = {};
+        let gameAnimationId = null;
+        let pongDifficulty = 'facil';
+        let chessDifficulty = 'facil';
+        let checkersDifficulty = 'facil';
+
+        let godModeFlappy = false;
+        let revealTrivia = false;
+        let snakeSpeedDelay = 110;
+
+        let currentActiveRoomId = null;
+        let myMultiplayerRole = null; 
+        let liveGameType = null; 
+
+        let chatMode = "global"; 
+        let chatTargetName = ""; 
+        let globalMessagesArray = [];
+        let privateMessagesMap = {}; 
+        let teacherReplyTargetName = "";
+
+        let sectionStudents = {
+            "A": [], "B": [], "C": [], "D": [], "E": [], "F": [], "G": []
+        };
+
+        function playSound(type) {
+            try {
+                let ctx = new (window.AudioContext || window.webkitAudioContext)();
+                let osc = ctx.createOscillator();
+                let gain = ctx.createGain();
+                osc.connect(gain); gain.connect(ctx.destination);
+                
+                if (type === 'jump') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(380, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(750, ctx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                    osc.start(); osc.stop(ctx.currentTime + 0.1);
+                } else if (type === 'eat' || type === 'coin') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+                    osc.frequency.setValueAtTime(1318.51, ctx.currentTime + 0.07);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.005, ctx.currentTime + 0.22);
+                    osc.start(); osc.stop(ctx.currentTime + 0.22);
+                } else if (type === 'gameover' || type === 'crash') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(30, ctx.currentTime + 0.5);
+                    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                    osc.start(); osc.stop(ctx.currentTime + 0.5);
+                } else if (type === 'move') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(220, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(140, ctx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+                    osc.start(); osc.stop(ctx.currentTime + 0.08);
+                }
+            } catch(e) {}
+        }
+
+        // Configuración Maestra de Firebase
+        const cloudConfig = {
+            apiKey: "AIzaSyA1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q",
+            authDomain: "mariategui-vivoserver.firebaseapp.com",
+            projectId: "mariategui-vivoserver",
+            storageBucket: "mariategui-vivoserver.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:a1b2c3d4e5f6g7h8i9j0k1"
+        };
+        
+        firebase.initializeApp(cloudConfig);
+        const cloudDatabase = firebase.firestore();
+
+        function saveProgress() {
+            localStorage.setItem('jcm_coins', jcmCoins);
+            localStorage.setItem('jcm_highScores', JSON.stringify(highScores));
+            localStorage.setItem('jcm_unlockedSkins', JSON.stringify(unlockedSkins));
+            localStorage.setItem('jcm_activeSkin', activeSkin);
+            localStorage.setItem('jcm_studentData', JSON.stringify(studentData));
+            localStorage.setItem('jcm_sectionStudents', JSON.stringify(sectionStudents));
+        }
+
+        function loadProgress() {
+            if (localStorage.getItem('jcm_coins')) jcmCoins = parseInt(localStorage.getItem('jcm_coins'));
+            if (localStorage.getItem('jcm_highScores')) highScores = JSON.parse(localStorage.getItem('jcm_highScores'));
+            if (localStorage.getItem('jcm_unlockedSkins')) unlockedSkins = JSON.parse(localStorage.getItem('jcm_unlockedSkins'));
+            if (localStorage.getItem('jcm_activeSkin')) activeSkin = localStorage.getItem('jcm_activeSkin');
+            if (localStorage.getItem('jcm_sectionStudents')) sectionStudents = JSON.parse(localStorage.getItem('jcm_sectionStudents'));
+            
+            if (localStorage.getItem('jcm_studentData')) {
+                let savedStudent = JSON.parse(localStorage.getItem('jcm_studentData'));
+                if (savedStudent && savedStudent.name && savedStudent.name.trim().length >= 6) {
+                    studentData = savedStudent;
+                    if (!studentData.gamesPlayed) studentData.gamesPlayed = [];
+                    let inputName = document.getElementById('student-fullname');
+                    if(inputName) inputName.value = studentData.name;
+                }
+            }
+        }
+
+        function enterStudentFlow() {
+            loadProgress(); 
+            navigateTo('screen-student-section');
+        }
+
+        function enterTeacherFlow() {
+            if (localStorage.getItem('jcm_teacherLoggedIn') === 'true') {
+                document.getElementById('admin-chat-moderation-area').classList.remove('hidden');
+                navigateTo('screen-teacher-panel');
+            } else {
+                navigateTo('screen-teacher-login');
+            }
+        }
+
+        function initRealTimeNetwork() {
+            cloudDatabase.collection("messages").orderBy("timestamp", "asc").onSnapshot((snapshot) => {
+                globalMessagesArray = [];
+                privateMessagesMap = {};
+                snapshot.forEach((doc) => {
+                    let packet = doc.data();
+                    if (packet.target) {
+                        let lowerMe = studentData.name ? studentData.name.toLowerCase() : "";
+                        let lowerSender = packet.sender.toLowerCase();
+                        let lowerTarget = packet.target.toLowerCase();
+                        
+                        if (lowerTarget === lowerMe || lowerSender === lowerMe) {
+                            let key = lowerSender === lowerMe ? lowerTarget : lowerSender;
+                            if (!privateMessagesMap[key]) privateMessagesMap[key] = [];
+                            privateMessagesMap[key].push(packet);
+                        }
+                        if (localStorage.getItem('jcm_teacherLoggedIn') === 'true') {
+                            let key = lowerSender === "profesor" || lowerSender === "docente" ? lowerTarget : lowerSender;
+                            if (!privateMessagesMap[key]) privateMessagesMap[key] = [];
+                            privateMessagesMap[key].push(packet);
+                        }
+                    } else {
+                        globalMessagesArray.push(packet);
+                    }
+                });
+                renderActiveChat();
+                renderAdminChatList();
+                if(teacherReplyTargetName) updateTeacherPrivateLog();
+            });
+
+            cloudDatabase.collection("students").onSnapshot((snapshot) => {
+                sectionStudents = { "A": [], "B": [], "C": [], "D": [], "E": [], "F": [], "G": [] };
+                let meStillExists = false;
+                
+                snapshot.forEach((doc) => {
+                    let data = doc.data();
+                    let sect = data.section;
+                    if (sectionStudents[sect]) {
+                        sectionStudents[sect].push(data);
+                    }
+                    if (studentData.name && studentData.name.toLowerCase() === data.name.toLowerCase() && studentData.section === sect) {
+                        meStillExists = true;
+                        studentData.scores = [...data.scores];
+                        studentData.gamesPlayed = data.gamesPlayed || [];
+                        
+                        if (!document.getElementById('screen-student-result').classList.contains('hidden')) {
+                            document.getElementById('student-summary-text').innerText = `Estudiante: ${studentData.name} | 5° Sec. "${studentData.section}"`;
+                            let h = "";
+                            ["Asistencia y Puntualidad", "Uso de Uniforme Escolar", "Conducta y Vocabulario", "Responsabilidad Académica"].forEach((c, i) => {
+                                h += `<tr><td>${c}</td><td>Institución JCM</td><td><span class="score-badge">${studentData.scores[i]}</span></td></tr>`;
+                            });
+                            let listJuegos = studentData.gamesPlayed.length > 0 ? studentData.gamesPlayed.join(', ').toUpperCase() : "Ninguno";
+                            h += `<tr><td style="font-weight: bold; color: var(--blue-coin);">Minijuegos Jugados</td><td>${listJuegos}</td><td><span class="score-badge" style="background:rgba(59,130,246,0.15); color:var(--blue-coin);">${studentData.gamesPlayed.length}</span></td></tr>`;
+                            document.getElementById('student-marks-body').innerHTML = h;
+                        }
+                    }
+                });
+                
+                if (studentData.name && !meStillExists && !document.getElementById('screen-student-result').classList.contains('hidden')) {
+                    localStorage.removeItem('jcm_studentData');
+                    studentData = { name: "", section: "A", scores: [20, 20, 20, 20], gamesPlayed: [] };
+                    alert("Tu registro ha sido restablecido o removido por el panel docente central.");
+                    resetStudentFlow();
+                }
+                
+                if (!document.getElementById('screen-teacher-panel').classList.contains('hidden')) {
+                    if (!document.getElementById('admin-section-table-box').classList.contains('hidden')) viewSectionTableAdmin();
+                    if (!document.getElementById('admin-all-ordered-table-box').classList.contains('hidden')) viewAllStudentsOrderedBySection();
+                }
+            });
+        }
+
+        function transmitData(payload) {
+            if (!cloudDatabase) return;
+            if (payload.action === "student_live_chat") {
+                cloudDatabase.collection("messages").add({
+                    sender: payload.sender,
+                    section: payload.section,
+                    text: payload.text,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            } else if (payload.action === "student_private_chat") {
+                cloudDatabase.collection("messages").add({
+                    sender: payload.sender,
+                    senderSection: payload.senderSection || "",
+                    target: payload.target,
+                    text: payload.text,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            } else if (payload.action === "sync_student_data") {
+                let docId = payload.section + "_" + payload.student.name.toLowerCase().replace(/\s+/g, "_");
+                cloudDatabase.collection("students").doc(docId).set({
+                    name: payload.student.name,
+                    section: payload.section,
+                    scores: payload.student.scores,
+                    gamesPlayed: payload.student.gamesPlayed || []
+                }, { merge: true });
+            } else if (payload.action === "force_remote_delete") {
+                let docId = payload.section + "_" + payload.targetName.toLowerCase().replace(/\s+/g, "_");
+                cloudDatabase.collection("students").doc(docId).delete();
+            } else if (payload.action === "force_global_wipe_out") {
+                cloudDatabase.collection("students").get().then((snapshot) => {
+                    snapshot.forEach((doc) => doc.ref.delete());
+                });
+            }
+        }
+
+        function renderActiveChat() {
+            let chatbox = document.getElementById('student-live-chatbox');
+            if(!chatbox) return;
+            chatbox.innerHTML = "";
+            
+            if(chatMode === "global") {
+                globalMessagesArray.forEach(packet => {
+                    let isMe = packet.sender.toLowerCase() === studentData.name.toLowerCase();
+                    let msgDiv = document.createElement('div');
+                    msgDiv.className = `chat-msg ${isMe ? 'my-message' : ''}`;
+                    msgDiv.innerHTML = `<strong style="cursor:pointer; text-decoration:underline;" onclick="initiatePrivateChat('${packet.sender.replace(/'/g, "\\'")}')">${packet.sender}</strong><span class="badge-sec">5° ${packet.section}</span><p>${packet.text}</p>`;
+                    chatbox.appendChild(msgDiv);
+                });
+            } else {
+                let key = chatTargetName.toLowerCase();
+                let pool = privateMessagesMap[key] || [];
+                pool.forEach(packet => {
+                    let isMe = packet.sender.toLowerCase() === studentData.name.toLowerCase();
+                    let msgDiv = document.createElement('div');
+                    msgDiv.className = `chat-msg ${isMe ? 'my-message' : ''}`;
+                    msgDiv.style.borderLeftColor = "var(--purple-pong)";
+                    msgDiv.innerHTML = `<strong>${packet.sender}</strong>${packet.senderSection ? '<span class="badge-sec" style="background:rgba(59,130,246,0.2); color:var(--purple-pong);">5° '+packet.senderSection+'</span>' : ''}<p>${packet.text}</p>`;
+                    chatbox.appendChild(msgDiv);
+                });
+            }
+            chatbox.scrollTop = chatbox.scrollHeight;
+        }
+
+        function renderAdminChatList() {
+            let adminChatBox = document.getElementById('admin-chat-list');
+            if (!adminChatBox) return;
+            adminChatBox.innerHTML = "";
+            
+            globalMessagesArray.forEach(packet => {
+                let msgDiv = document.createElement('div');
+                msgDiv.style.background = "rgba(255,255,255,0.02)";
+                msgDiv.style.padding = "8px";
+                msgDiv.style.borderRadius = "6px";
+                msgDiv.style.fontSize = "13px";
+                msgDiv.innerHTML = `<strong>${packet.sender} (5° ${packet.section}):</strong> ${packet.text} 
+                <button onclick="initiateTeacherPrivateChat('${packet.sender.replace(/'/g, "\\'")}')" style="background:var(--blue-coin); color:#fff; border:none; padding:2px 6px; border-radius:4px; font-size:11px; cursor:pointer; font-weight:bold; margin-left:10px;">Responder Privado</button>`;
+                adminChatBox.appendChild(msgDiv);
+            });
+        }
+
+        function initiateTeacherPrivateChat(targetName) {
+            teacherReplyTargetName = targetName;
+            document.getElementById('teacher-reply-target').innerText = targetName;
+            document.getElementById('teacher-reply-box').style.display = "block";
+            updateTeacherPrivateLog();
+        }
+
+        function sendTeacherPrivateMessage() {
+            let input = document.getElementById('teacher-reply-input');
+            let txt = input.value.trim();
+            if (!txt || !teacherReplyTargetName) return;
+            
+            transmitData({
+                action: "student_private_chat",
+                sender: "Docente",
+                senderSection: "Profesor",
+                target: teacherReplyTargetName,
+                text: txt
+            });
+            input.value = "";
+        }
+
+        function updateTeacherPrivateLog() {
+            let logBox = document.getElementById('teacher-private-log');
+            if (!logBox || !teacherReplyTargetName) return;
+            logBox.innerHTML = "";
+            let key = teacherReplyTargetName.toLowerCase();
+            let pool = privateMessagesMap[key] || [];
+            pool.forEach(p => {
+                let div = document.createElement('div');
+                div.innerHTML = `<strong>${p.sender}:</strong> ${p.text}`;
+                logBox.appendChild(div);
+            });
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function initiatePrivateChat(targetName) {
+            if(!studentData.name || targetName.toLowerCase() === studentData.name.toLowerCase()) return; 
+            chatMode = "private";
+            chatTargetName = targetName;
+            document.getElementById('chat-private-target-name').innerText = targetName;
+            document.getElementById('chat-private-indicator').style.display = "flex";
+            document.getElementById('student-chat-msg-input').placeholder = `Enviar mensaje privado a ${targetName}...`;
+            renderActiveChat();
+        }
+
+        function exitPrivateChat() {
+            chatMode = "global";
+            chatTargetName = "";
+            document.getElementById('chat-private-indicator').style.display = "none";
+            document.getElementById('student-chat-msg-input').placeholder = "Escribe un mensaje para todos los servidores...";
+            renderActiveChat();
+        }
+
+        function sendLiveChatMessage() {
+            let input = document.getElementById('student-chat-msg-input');
+            let txt = input.value.trim();
+            if(!txt) return;
+            
+            if(chatMode === "global") {
+                transmitData({
+                    action: "student_live_chat",
+                    sender: studentData.name || "Anónimo",
+                    section: studentData.section,
+                    text: txt
+                });
+            } else {
+                let packet = {
+                    action: "student_private_chat",
+                    sender: studentData.name || "Anónimo",
+                    senderSection: studentData.section,
+                    target: chatTargetName,
+                    text: txt
+                };
+                transmitData(packet);
+                
+                let key = chatTargetName.toLowerCase();
+                if(!privateMessagesMap[key]) privateMessagesMap[key] = [];
+                privateMessagesMap[key].push(packet);
+                renderActiveChat();
+            }
+            input.value = "";
+        }
+
+        function broadcastStudentUpdate() {
+            transmitData({
+                action: "sync_student_data",
+                section: studentData.section,
+                student: {
+                    name: studentData.name,
+                    scores: studentData.scores,
+                    gamesPlayed: studentData.gamesPlayed || []
+                }
+            });
+        }
+
+        let cheatBuffer = "";
+        window.addEventListener('keydown', (e) => {
+            if(e.key.length === 1) {
+                cheatBuffer += e.key.toLowerCase();
+                if(cheatBuffer.length > 15) cheatBuffer = cheatBuffer.substring(1);
+                if(cheatBuffer.includes("hesoyam")) { 
+                    cheatBuffer = ""; 
+                    activateHesoYAMAdminMode(); 
+                }
+            }
+        });
+
+        // Configuración de Deslizamiento Especial: Derecha, Izquierda, Abajo, Arriba
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let swipeSequence = [];
+        const godSequenceTarget = ['right', 'left', 'down', 'up'];
+
+        window.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+            let diffX = e.changedTouches[0].clientX - touchStartX;
+            let diffY = e.changedTouches[0].clientY - touchStartY;
+            
+            if (Math.abs(diffX) < 45 && Math.abs(diffY) < 45) return;
+            
+            let currentSwipeDir = "";
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                currentSwipeDir = diffX > 0 ? 'right' : 'left';
+            } else {
+                currentSwipeDir = diffY > 0 ? 'down' : 'up';
+            }
+            
+            swipeSequence.push(currentSwipeDir);
+            if (swipeSequence.length > 4) swipeSequence.shift();
+            
+            if (swipeSequence.join(',') === godSequenceTarget.join(',')) {
+                swipeSequence = [];
+                activateHesoYAMAdminMode();
+            }
+        }, { passive: true });
+
+        function activateHesoYAMAdminMode() {
+            document.body.style.animation = "flashGold 0.6s ease-out";
+            document.getElementById('panel-admin-title').innerText = "⚡ MODO DIOS: SUPREMO ADMIN JCM ⚡";
+            document.getElementById('admin-rename-group').classList.remove('hidden');
+            document.getElementById('modo-dios-console').classList.remove('hidden');
+            document.querySelectorAll('.admin-only-input').forEach(el => el.classList.remove('hidden'));
+            document.getElementById('admin-chat-moderation-area').classList.remove('hidden');
+            navigateTo('screen-teacher-panel');
+        }
+
+        function cheatInflacion() { jcmCoins *= 2; updateCoinsDisplay(); }
+        function cheatInyectarCoins() { jcmCoins += 999999; updateCoinsDisplay(); }
+        function cheatResetCoins() { jcmCoins = 0; updateCoinsDisplay(); }
+        function cheatIndulto() { studentData.scores = [20, 20, 20, 20]; for(let i=0; i<4; i++) { let el = document.getElementById('m-nota-'+i); if(el) el.innerText = 20; } syncStudentWithDatabase(); }
+
+        function cheatBorrarEstudianteActual() {
+            if(confirm("¿Deseas desvincular o borrar el alumno registrado actual del almacenamiento del navegador?")) {
+                let oldName = studentData.name;
+                let oldSect = studentData.section;
+                localStorage.removeItem('jcm_studentData');
+                studentData = { name: "", section: "A", scores: [20, 20, 20, 20], gamesPlayed: [] };
+                let inputName = document.getElementById('student-fullname');
+                if(inputName) inputName.value = "";
+                
+                transmitData({
+                    action: "force_remote_delete",
+                    targetName: oldName,
+                    section: oldSect
+                });
+                alert("Registro de sesión de alumno desvinculado de este dispositivo.");
+            }
+        }
+
+        function cheatBorrarTodosLosRegistros() {
+            if(confirm("¡ATENCIÓN MÁXIMA!\n¿Quieres vaciar por completo las listas de todos los alumnos registrados en todas las secciones (A-G)?")) {
+                sectionStudents = { "A": [], "B": [], "C": [], "D": [], "E": [], "F": [], "G": [] };
+                saveProgress();
+                
+                transmitData({
+                    action: "force_global_wipe_out"
+                });
+                alert("Se ha restablecido la base de datos completa de alumnos.");
+            }
+        }
+
+        function syncStudentWithDatabase() {
+            let sect = studentData.section;
+            if(sectionStudents[sect]) {
+                let match = sectionStudents[sect].find(s => s.name.toLowerCase() === studentData.name.toLowerCase());
+                if(match) {
+                    match.scores = [...studentData.scores];
+                    match.gamesPlayed = studentData.gamesPlayed || [];
+                }
+            }
+            saveProgress();
+            broadcastStudentUpdate();
+        }
+        
+        function searchOrCreateStudentInTeacher() {
+            let sect = document.getElementById('manage-section').value;
+            let n = document.getElementById('manage-name').value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g, '').trim(); 
+            if(!n) return;
+            
+            studentData.name = n;
+            studentData.section = sect;
+            if (!studentData.gamesPlayed) studentData.gamesPlayed = [];
+            
+            if(!sectionStudents[sect]) { sectionStudents[sect] = []; }
+            let match = sectionStudents[sect].find(s => s.name.toLowerCase() === n.toLowerCase());
+            
+            if(match) {
+                studentData.scores = [...match.scores];
+            } else {
+                studentData.scores = [20, 20, 20, 20];
+                sectionStudents[sect].push({ name: n, scores: [...studentData.scores], gamesPlayed: [] });
+            }
+            
+            document.getElementById('current-student-managed').innerText = "Gestionando: " + n + " (5° " + sect + ")";
+            for(let i=0; i<4; i++) {
+                document.getElementById('m-nota-'+i).innerText = studentData.scores[i];
+                if(document.getElementById('direct-score-'+i)) {
+                    document.getElementById('direct-score-'+i).value = studentData.scores[i];
+                }
+            }
+            document.getElementById('teacher-management-area').classList.remove('hidden');
+            broadcastStudentUpdate();
+        }
+
+        function loadStudentToManage(sect, name) {
+            document.getElementById('manage-section').value = sect;
+            document.getElementById('manage-name').value = name;
+            searchOrCreateStudentInTeacher();
+        }
+
+        function subtractPoint(i) { 
+            if(studentData.scores[i] > 0) { 
+                studentData.scores[i]--; 
+                document.getElementById('m-nota-'+i).innerText = studentData.scores[i]; 
+                syncStudentWithDatabase(); 
+                if(!document.getElementById('admin-section-table-box').classList.contains('hidden')) viewSectionTableAdmin();
+                if(!document.getElementById('admin-all-ordered-table-box').classList.contains('hidden')) viewAllStudentsOrderedBySection();
+            } 
+        }
+        
+        function addPoint(i) { 
+            if(studentData.scores[i] < 20) { 
+                studentData.scores[i]++; 
+                document.getElementById('m-nota-'+i).innerText = studentData.scores[i]; 
+                syncStudentWithDatabase(); 
+                if(!document.getElementById('admin-section-table-box').classList.contains('hidden')) viewSectionTableAdmin();
+                if(!document.getElementById('admin-all-ordered-table-box').classList.contains('hidden')) viewAllStudentsOrderedBySection();
+            } 
+        }
+        
+        function executeAdminRename() { let n = document.getElementById('admin-new-name-input').value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g, '').trim(); if(n) { studentData.name = n; document.getElementById('current-student-managed').innerText = "Gestionando: " + n; syncStudentWithDatabase(); } }
+        function executeDirectScore(i) { 
+            let v = parseInt(document.getElementById('direct-score-'+i).value); 
+            if(!isNaN(v) && v>=0 && v<=20) { 
+                studentData.scores[i] = v; 
+                document.getElementById('m-nota-'+i).innerText = v; 
+                syncStudentWithDatabase(); 
+                if(!document.getElementById('admin-section-table-box').classList.contains('hidden')) viewSectionTableAdmin();
+                if(!document.getElementById('admin-all-ordered-table-box').classList.contains('hidden')) viewAllStudentsOrderedBySection();
+            } 
+        }
+        
+        function deleteStudentAdmin(sect, index) {
+            if(confirm("¿Estás completamente seguro de borrar este estudiante permanentemente de la base de datos?")) {
+                if(sectionStudents[sect] && sectionStudents[sect][index]) {
+                    let targetName = sectionStudents[sect][index].name;
+                    sectionStudents[sect].splice(index, 1);
+                    saveProgress();
+                    
+                    transmitData({
+                        action: "force_remote_delete",
+                        targetName: targetName,
+                        section: sect
+                    });
+                    
+                    viewSectionTableAdmin(); 
+                    document.getElementById('teacher-management-area').classList.add('hidden'); 
+                }
+            }
+        }
+
+        function navigateTo(id) {
+            document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            stopAllGames();
+        }
+        
+        function updateCoinsDisplay() {
+            document.querySelectorAll('.global-coins-display').forEach(el => el.innerText = jcmCoins);
+            document.getElementById('rec-snake').innerText = highScores.snake;
+            document.getElementById('rec-flappy').innerText = highScores.flappy;
+            document.getElementById('rec-pong').innerText = highScores.pong;
+            document.getElementById('rec-trivia').innerText = highScores.trivia;
+            saveProgress();
+        }
+        
+        function buySkin(id, cost) {
+            if(unlockedSkins.includes(id)) { activeSkin = id; } 
+            else if(jcmCoins >= cost) { jcmCoins -= cost; unlockedSkins.push(id); activeSkin = id; }
+            updateCoinsDisplay();
+        }
+        
+        function selectSection(s) { 
+            studentData.section = s; 
+            document.getElementById('student-input-title').innerText = `Identificación: 5° "${s}"`;
+            
+            if (localStorage.getItem('jcm_studentData')) {
+                let savedStudent = JSON.parse(localStorage.getItem('jcm_studentData'));
+                if (savedStudent && savedStudent.name) {
+                    studentData.name = savedStudent.name;
+                }
+            }
+            
+            let inputName = document.getElementById('student-fullname');
+            if (inputName) {
+                inputName.value = studentData.name || "";
+            }
+            navigateTo('screen-student-input'); 
+        }
+        
+        function processStudentReport() {
+            let rawInput = document.getElementById('student-fullname').value;
+            let nameInput = rawInput.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g, '').trim();
+            document.getElementById('student-fullname').value = nameInput;
+
+            if(nameInput.length < 6) { 
+                alert("¡ERROR DE IDENTIFICACIÓN!\nEl Nombre ingresado debe contener un mínimo de 6 letras."); 
+                return; 
+            }
+            if(nameInput) {
+                studentData.name = nameInput;
+                if (!studentData.gamesPlayed) studentData.gamesPlayed = [];
+                let sect = studentData.section;
+                if(!sectionStudents[sect]) sectionStudents[sect] = [];
+                let match = sectionStudents[sect].find(s => s.name.toLowerCase() === nameInput.toLowerCase());
+                if(match) studentData.scores = [...match.scores];
+                else sectionStudents[sect].push({ name: nameInput, scores: [20, 20, 20, 20], gamesPlayed: [] });
+            }
+            document.getElementById('student-summary-text').innerText = `Estudiante: ${studentData.name} | 5° Sec. "${studentData.section}"`;
+            let h = "";
+            ["Asistencia y Puntualidad", "Uso de Uniforme Escolar", "Conducta y Vocabulario", "Responsabilidad Académica"].forEach((c, i) => {
+                h += `<tr><td>${c}</td><td>Institución JCM</td><td><span class="score-badge">${studentData.scores[i]}</span></td></tr>`;
+            });
+            
+            let listJuegos = studentData.gamesPlayed.length > 0 ? studentData.gamesPlayed.join(', ').toUpperCase() : "Ninguno";
+            h += `<tr><td style="font-weight: bold; color: var(--blue-coin);">Minijuegos Jugados</td><td>${listJuegos}</td><td><span class="score-badge" style="background:rgba(59,130,246,0.15); color:var(--blue-coin);">${studentData.gamesPlayed.length}</span></td></tr>`;
+            
+            document.getElementById('student-marks-body').innerHTML = h;
+            saveProgress();
+            
+            broadcastStudentUpdate();
+            renderActiveChat(); 
+            navigateTo('screen-student-result');
+        }
+        
+        function resetStudentFlow() { 
+            navigateTo('screen-lock'); 
+        }
+        function openArcadeMenu() { updateCoinsDisplay(); navigateTo('screen-arcade-menu'); }
+        
+        function showSectionLeaderboard() {
+            let sect = studentData.section;
+            let list = sectionStudents[sect] || [];
+            let sortedList = list.map(st => {
+                return { name: st.name, total: st.scores.reduce((a,b)=>a+b,0) };
+            }).sort((a,b) => b.total - a.total);
+
+            let h = "";
+            sortedList.forEach((st, idx) => {
+                let badgeClass = idx === 0 ? "score-badge total" : "score-badge";
+                h += `<tr><td style="text-align: center;">${idx + 1}°</td><td>${st.name}</td><td style="text-align: center;"><span class="${badgeClass}">${st.total}</span></td></tr>`;
+            });
+            document.getElementById('leaderboard-body').innerHTML = h;
+            document.getElementById('leaderboard-title').innerText = `Clasificación - 5° "${sect}"`;
+            navigateTo('screen-leaderboard');
+        }
+        
+        function handleTeacherLogin() { 
+            if (document.getElementById('teacher-pass').value.trim() === "rufus99") { 
+                localStorage.setItem('jcm_teacherLoggedIn', 'true');
+                document.getElementById('admin-chat-moderation-area').classList.remove('hidden');
+                navigateTo('screen-teacher-panel'); 
+            } else { 
+                alert("Contraseña Incorrecta"); 
+            } 
+        }
+        
+        function logoutTeacher() { 
+            localStorage.removeItem('jcm_teacherLoggedIn');
+            document.getElementById('modo-dios-console').classList.add('hidden');
+            document.getElementById('admin-rename-group').classList.add('hidden');
+            document.getElementById('admin-chat-moderation-area').classList.add('hidden');
+            document.getElementById('panel-admin-title').innerText = "Panel de Control de Disciplina";
+            navigateTo('screen-lock'); 
+        }
+
+        function filterTeacherTables() {
+            let query = document.getElementById('teacher-search-input').value.toLowerCase().trim();
+            let rows1 = document.querySelectorAll('#admin-section-table-body tr');
+            rows1.forEach(row => {
+                let name = row.cells[0].innerText.toLowerCase();
+                if(name.includes(query)) row.style.display = "";
+                else row.style.display = "none";
+            });
+            let rows2 = document.querySelectorAll('#admin-all-ordered-table-body tr');
+            rows2.forEach(row => {
+                let name = row.cells[0].innerText.toLowerCase();
+                if(name.includes(query)) row.style.display = "";
+                else row.style.display = "none";
+            });
+        }
+
+        function viewSectionTableAdmin() {
+            document.getElementById('admin-all-ordered-table-box').classList.add('hidden');
+            let sect = document.getElementById('manage-section').value;
+            let list = sectionStudents[sect] || [];
+            
+            document.getElementById('admin-section-table-body').innerHTML = list.map((st, index) => {
+                let s = st.scores.reduce((a,b)=>a+b,0) / 4;
+                return `<tr>
+                    <td style="cursor:pointer; color:var(--neon-green); font-weight:600;" onclick="loadStudentToManage('${sect}', '${st.name.replace(/'/g, "\\'")}')">${st.name}</td>
+                    <td>5° ${sect}</td>
+                    <td><span class="score-badge total">${s.toFixed(1)}</span></td>
+                    <td><button class="btn-delete-record" onclick="deleteStudentAdmin('${sect}', ${index})"><i class="fa-solid fa-trash"></i> Borrar</button></td>
+                </tr>`;
+            }).join('');
+            document.getElementById('admin-section-table-box').classList.remove('hidden');
+            filterTeacherTables();
+        }
+
+        function viewAllStudentsOrderedBySection() {
+            document.getElementById('admin-section-table-box').classList.add('hidden');
+            let allList = [];
+            const sectionsList = ['A','B','C','D','E','F','G'];
+            sectionsList.forEach(sect => {
+                if(sectionStudents[sect]) {
+                    sectionStudents[sect].forEach(st => {
+                        allList.push({ name: st.name, section: sect, scores: st.scores });
+                    });
+                }
+            });
+            allList.sort((a, b) => {
+                if(a.section !== b.section) return a.section.localeCompare(b.section);
+                return a.name.localeCompare(b.name);
+            });
+            
+            document.getElementById('admin-all-ordered-table-body').innerHTML = allList.map(st => {
+                let s = st.scores.reduce((a,b)=>a+b,0) / 4;
+                return `<tr>
+                    <td style="cursor:pointer; color:var(--neon-green); font-weight:600;" onclick="loadStudentToManage('${st.section}', '${st.name.replace(/'/g, "\\'")}')">${st.name}</td>
+                    <td>5° ${st.section}</td>
+                    <td><span class="score-badge total">${s.toFixed(1)}</span></td>
+                </tr>`;
+            }).join('');
+            document.getElementById('admin-all-ordered-table-box').classList.remove('hidden');
+            filterTeacherTables();
+        }
+
+        function stopAllGames() { if(gameAnimationId) { cancelAnimationFrame(gameAnimationId); gameAnimationId = null; } clearInterval(triviaInterval); }
+        function closeArcadeGame() { stopAllGames(); openArcadeMenu(); }
+        function openGame(g) { 
+            stopAllGames(); navigateTo('game-container-' + g); 
+            if(g==='snake') startSnakeGame(); if(g==='flappy') startFlappyGame(); 
+            if(g==='pong') resetPongUI(); if(g==='trivia') startTriviaGame();
+            if(g==='chess') resetChessUI();
+            if(g==='checkers') resetCheckersUI();
+        }
+
+        function gameOverArcade(key, score, mult=5) { 
+            stopAllGames(); 
+            playSound('gameover');
+            if (highScores[key] !== undefined && score > highScores[key]) { highScores[key] = score; }
+            let earned = score * mult; jcmCoins += earned;
+            
+            if (!studentData.gamesPlayed) studentData.gamesPlayed = [];
+            if (!studentData.gamesPlayed.includes(key)) {
+                studentData.gamesPlayed.push(key);
+            }
+            
+            let h = "";
+            ["Asistencia y Puntualidad", "Uso de Uniforme Escolar", "Conducta y Vocabulario", "Responsabilidad Académica"].forEach((c, i) => {
+                h += `<tr><td>${c}</td><td>Institución JCM</td><td><span class="score-badge">${studentData.scores[i]}</span></td></tr>`;
+            });
+            let listJuegos = studentData.gamesPlayed.length > 0 ? studentData.gamesPlayed.join(', ').toUpperCase() : "Ninguno";
+            h += `<tr><td style="font-weight: bold; color: var(--blue-coin);">Minijuegos Jugados</td><td>${listJuegos}</td><td><span class="score-badge" style="background:rgba(59,130,246,0.15); color:var(--blue-coin);">${studentData.gamesPlayed.length}</span></td></tr>`;
+            
+            let marksBody = document.getElementById('student-marks-body');
+            if(marksBody) marksBody.innerHTML = h;
+
+            updateCoinsDisplay(); 
+            broadcastStudentUpdate();
+            document.getElementById(`go-overlay-${key}`).classList.remove('hidden'); document.getElementById(`go-score-${key}`).innerText = score; document.getElementById(`go-coins-${key}`).innerText = "+"+earned; 
+        }
+
+        window.addEventListener('keydown', (e) => { keysPressed[e.key.toLowerCase()] = true; if([" ", "arrowup", "arrowdown"].includes(e.key) && e.target.tagName !== 'INPUT') e.preventDefault(); });
+        window.addEventListener('keydown', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+
+        function handleMobileKey(dir) {
+            if (dir === 'arrowup' && sDy === 0) { sDx = 0; sDy = -20; }
+            if (dir === 'arrowdown' && sDy === 0) { sDx = 0; sDy = 20; }
+            if (dir === 'arrowleft' && sDx === 0) { sDx = -20; sDy = 0; }
+            if (dir === 'arrowright' && sDx === 0) { sDx = 20; sDy = 0; }
+        }
+
+        // ==========================================
+        // CÓDIGO INTERNO DE LOS JUEGOS
+        // ==========================================
+        let sBody, sDx, sDy, sFood, sScore, sLastT;
+        function startSnakeGame() { 
+            document.getElementById('go-overlay-snake').classList.add('hidden'); 
+            sBody = [{x:200, y:240}, {x:200, y:260}, {x:200, y:280}]; sDx = 0; sDy = -20; sScore = 0; sLastT = 0; spawnSFood(); gameAnimationId = requestAnimationFrame(snakeLoop); 
+        }
+        function spawnSFood() { sFood = { x: Math.floor(Math.random()*20)*20, y: Math.floor(Math.random()*20)*20 }; }
+        function snakeLoop(t) {
+            gameAnimationId = requestAnimationFrame(snakeLoop);
+            if((keysPressed['arrowup']||keysPressed['w']) && sDy===0) { sDx=0; sDy=-20; } if((keysPressed['arrowdown']||keysPressed['s']) && sDy===0) { sDx=0; sDy=20; }
+            if((keysPressed['arrowleft']||keysPressed['a']) && sDx===0) { sDx=-20; sDy=0; } if((keysPressed['arrowright']||keysPressed['d']) && sDx===0) { sDx=20; sDy=0; }
+            if(t - sLastT < snakeSpeedDelay) return; sLastT = t;
+            let head = { x: sBody[0].x + sDx, y: sBody[0].y + sDy };
+            if(head.x < 0) head.x = 380; if(head.x >= 400) head.x = 0; if(head.y < 0) head.y = 380; if(head.y >= 400) head.y = 0;
+            for(let i=0; i<sBody.length; i++) { if(head.x===sBody[i].x && head.y===sBody[i].y) { gameOverArcade('snake', sScore, 10); return; } }
+            sBody.unshift(head);
+            if(head.x===sFood.x && head.y===sFood.y) { sScore++; playSound('eat'); document.getElementById('snake-score').innerText = sScore; spawnSFood(); } else { sBody.pop(); }
+            const ctx = document.getElementById('snakeCanvas').getContext('2d');
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0,0,400,400);
+            for(let r=0; r<20; r++) { for(let c=0; c<20; c++) { if((r+c)%2===1) { ctx.fillStyle='#1e293b'; ctx.fillRect(c*20,r*20,20,20); } } }
+            ctx.fillStyle='#ef4444'; ctx.beginPath(); ctx.arc(sFood.x+10, sFood.y+11, 8.5, 0, Math.PI*2); ctx.fill();
+            
+            sBody.forEach((p, idx) => {
+                if (activeSkin === 'rgb') { ctx.fillStyle = `hsl(${(t/5 + idx*15)%360}, 100%, 50%)`; } 
+                else if (activeSkin === 'rojo') { ctx.fillStyle = idx % 2 === 0 ? '#ff5555' : '#cc2222'; } 
+                else if (activeSkin === 'verde') { ctx.fillStyle = idx % 2 === 0 ? '#2ecc71' : '#27ae60'; } 
+                else if (activeSkin === 'gold') { ctx.fillStyle = idx % 2 === 0 ? '#f1c40f' : '#d4ac0d'; } 
+                else if (activeSkin === 'auxiliar') { ctx.fillStyle = idx % 2 === 0 ? '#4e342e' : '#d7ccc8'; }
+                else if (activeSkin === 'fuego') { ctx.fillStyle = `rgb(255, ${Math.max(0, 180 - idx * 12)}, 0)`; }
+                else if (activeSkin === 'g5') {
+                    if (sScore <= 5) ctx.fillStyle = '#ffffff';
+                    else if (sScore <= 12) ctx.fillStyle = '#ffb300';
+                    else ctx.fillStyle = `hsl(${(t/3 + idx*8)%60 + 180}, 100%, 75%)`;
+                }
+                else { ctx.fillStyle = idx % 2 === 0 ? '#3b82f6' : '#1d4ed8'; }
+                ctx.beginPath();
+                if(idx === 0) {
+                    ctx.roundRect(p.x, p.y, 20, 20, 8); ctx.fill();
+                    if (Math.floor(t / 250) % 4 === 0) {
+                        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.beginPath();
+                        if (sDy < 0) { ctx.moveTo(p.x + 10, p.y); ctx.lineTo(p.x + 10, p.y - 7); ctx.moveTo(p.x + 10, p.y - 7); ctx.lineTo(p.x + 7, p.y - 10); ctx.moveTo(p.x + 10, p.y - 7); ctx.lineTo(p.x + 13, p.y - 10); } 
+                        else if (sDy > 0) { ctx.moveTo(p.x + 10, p.y + 20); ctx.lineTo(p.x + 10, p.y + 27); ctx.moveTo(p.x + 10, p.y + 27); ctx.lineTo(p.x + 7, p.y + 30); ctx.moveTo(p.x + 10, p.y + 27); ctx.lineTo(p.x + 13, p.y + 30); } 
+                        else if (sDx < 0) { ctx.moveTo(p.x, p.y + 10); ctx.lineTo(p.x - 7, p.y + 10); ctx.moveTo(p.x - 7, p.y + 10); ctx.lineTo(p.x - 10, p.y + 7); ctx.moveTo(p.x - 7, p.y + 10); ctx.lineTo(p.x - 10, p.y + 13); } 
+                        else { ctx.moveTo(p.x + 20, p.y + 10); ctx.lineTo(p.x + 27, p.y + 10); ctx.moveTo(p.x + 27, p.y + 10); ctx.lineTo(p.x + 30, p.y + 7); ctx.moveTo(p.x + 27, p.y + 10); ctx.lineTo(p.x + 30, p.y + 13); }
+                        ctx.stroke();
+                    }
+                    let angle = Math.atan2(sFood.y - p.y, sFood.x - p.x); let pX = Math.cos(angle) * 1.5; let pY = Math.sin(angle) * 1.5;
+                    let ex1, ey1, ex2, ey2;
+                    if (sDy < 0) { ex1 = p.x + 6; ey1 = p.y + 6; ex2 = p.x + 14; ey2 = p.y + 6; } 
+                    else if (sDy > 0) { ex1 = p.x + 6; ey1 = p.y + 14; ex2 = p.x + 14; ey2 = p.y + 14; } 
+                    else if (sDx < 0) { ex1 = p.x + 6; ey1 = p.y + 6; ex2 = p.x + 6; ey2 = p.y + 14; } 
+                    else { ex1 = p.x + 14; ey1 = p.y + 6; ex2 = p.x + 14; ey2 = p.y + 14; }
+                    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex1, ey1, 3.5, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(ex2, ey2, 3.5, 0, Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(ex1 + pX, ey1 + pY, 1.5, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(ex2 + pX, ey2 + pY, 1.5, 0, Math.PI*2); ctx.fill();
+                } else { ctx.roundRect(p.x, p.y, 20, 20, 4); ctx.fill(); }
+            });
+        }
+
+        let fBird, fPipes, fScore, fFrames, fParticles;
+        function startFlappyGame() { 
+            document.getElementById('go-overlay-flappy').classList.add('hidden'); 
+            fBird = { x: 60, y: 200, velocity: 0, gravity: 0.23, jump: -5.0, radius: 14, tilt: 0 }; 
+            fPipes = []; fScore = 0; fFrames = 0; fParticles = []; 
+            
+            const triggerFlappyJump = () => {
+                fBird.velocity = fBird.jump;
+                fBird.tilt = -0.45; 
+                playSound('jump');
+                
+                let pColor = 'rgba(255,255,255,0.8)';
+                if(activeSkin==='rojo') pColor='rgba(255,60,60,0.8)';
+                if(activeSkin==='verde') pColor='rgba(150,255,60,0.8)';
+                if(activeSkin==='gold') pColor='rgba(255,220,60,0.8)';
+                if(activeSkin==='fuego') pColor='rgba(255,100,0,0.9)';
+                if(activeSkin==='g5') pColor='rgba(230,250,255,0.9)';
+                
+                for(let i=0; i<8; i++) {
+                    fParticles.push({
+                        x: fBird.x - 4,
+                        y: fBird.y + (Math.random() - 0.5) * 8,
+                        vx: -Math.random() * 3 - 2,
+                        vy: (Math.random() - 0.5) * 4,
+                        size: Math.random() * 4 + 1.5,
+                        alpha: 1,
+                        color: activeSkin === 'rgb' ? `hsl(${(fFrames*5)%360}, 100%, 60%, 0.8)` : pColor
+                    });
+                }
+            };
+
+            document.getElementById('flappyCanvas').onclick = (e) => { e.preventDefault(); triggerFlappyJump(); }; 
+            document.getElementById('flappyMobileBtn').onclick = (e) => { e.preventDefault(); triggerFlappyJump(); };
+            
+            window.onkeydown = (e) => {
+                if((e.key === " " || e.key === "ArrowUp" || e.key === "w") && !document.getElementById('game-container-flappy').classList.contains('hidden')) {
+                    e.preventDefault();
+                    triggerFlappyJump();
+                }
+            };
+            gameAnimationId = requestAnimationFrame(flappyLoop); 
+        }
+        
+        function flappyLoop(t) {
+            gameAnimationId = requestAnimationFrame(flappyLoop); fFrames++; 
+            const canvas = document.getElementById('flappyCanvas'); const ctx = canvas.getContext('2d');
+            
+            fBird.velocity += fBird.gravity; fBird.y += fBird.velocity;
+            fBird.tilt = Math.min(Math.PI / 2, fBird.tilt + 0.04); 
+
+            if(!godModeFlappy) {
+                if(fBird.y + fBird.radius >= canvas.height - 44 || fBird.y - fBird.radius < 0) { gameOverArcade('flappy', fScore, 5); return; }
+            } else {
+                if(fBird.y > canvas.height - 44) fBird.y = canvas.height - 46; if(fBird.y < 0) fBird.y = 2;
+            }
+            
+            if(fFrames % 95 === 0) fPipes.push({ x: canvas.width, top: Math.floor(Math.random()*170)+55, width: 56, passed: false });
+            
+            let skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGrad.addColorStop(0, '#0f172a');   
+            skyGrad.addColorStop(0.5, '#1e3a8a'); 
+            skyGrad.addColorStop(1, '#020617'); 
+            ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = 'rgba(77, 166, 255, 0.03)'; ctx.lineWidth = 1;
+            let gridOffset = (fFrames * 0.5) % 40;
+            for(let gx = -gridOffset; gx < canvas.width; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke(); }
+            for(let gy = 0; gy < canvas.height; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke(); }
+            
+            let glowSun = ctx.createRadialGradient(canvas.width - 60, 70, 5, canvas.width - 60, 70, 60);
+            glowSun.addColorStop(0, 'rgba(239, 68, 68, 0.2)');
+            glowSun.addColorStop(0.4, 'rgba(59, 130, 246, 0.08)');
+            glowSun.addColorStop(1, 'transparent');
+            ctx.fillStyle = glowSun; ctx.beginPath(); ctx.arc(canvas.width - 60, 70, 60, 0, Math.PI*2); ctx.fill();
+
+            for (let i = fParticles.length - 1; i >= 0; i--) {
+                let p = fParticles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= 0.025;
+                if (p.alpha <= 0) { fParticles.splice(i, 1); continue; }
+                ctx.fillStyle = p.color; ctx.globalAlpha = p.alpha;
+                ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1.0; ctx.shadowBlur = 0;
+
+            for(let i=fPipes.length-1; i>=0; i--) {
+                fPipes[i].x -= 2.2; 
+                
+                // Movimiento vertical condicional a partir de los 25 puntos
+                if (fScore >= 25) {
+                    if (fPipes[i].vDir === undefined) {
+                        fPipes[i].vDir = Math.random() > 0.5 ? 1 : -1;
+                        fPipes[i].vSpeed = 0.8; 
+                    }
+                    fPipes[i].top += fPipes[i].vDir * fPipes[i].vSpeed;
+                    if (fPipes[i].top < 40) { fPipes[i].top = 40; fPipes[i].vDir = 1; }
+                    if (fPipes[i].top > 240) { fPipes[i].top = 240; fPipes[i].vDir = -1; }
+                }
+
+                let pTopHeight = fPipes[i].top; 
+                let gapSpace = 118; 
+                let bY = canvas.height - (canvas.height - pTopHeight - gapSpace);
+                
+                let tubeGrad = ctx.createLinearGradient(fPipes[i].x, 0, fPipes[i].x + fPipes[i].width, 0); 
+                tubeGrad.addColorStop(0, '#0a122c');   
+                tubeGrad.addColorStop(0.3, '#1d4ed8'); 
+                tubeGrad.addColorStop(0.7, '#1e40af');   
+                tubeGrad.addColorStop(1, '#020617');   
+                
+                ctx.fillStyle = tubeGrad; ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)'; ctx.lineWidth = 2.5;
+                ctx.shadowColor = 'var(--blue-coin)'; ctx.shadowBlur = 4;
+                
+                ctx.fillRect(fPipes[i].x, 0, fPipes[i].width, pTopHeight); ctx.strokeRect(fPipes[i].x, -5, fPipes[i].width, pTopHeight + 5);
+                let lipH = 22;
+                ctx.fillRect(fPipes[i].x - 3, pTopHeight - lipH, fPipes[i].width + 6, lipH); ctx.strokeRect(fPipes[i].x - 3, pTopHeight - lipH, fPipes[i].width + 6, lipH);
+                
+                ctx.fillRect(fPipes[i].x, bY, fPipes[i].width, canvas.height - bY); ctx.strokeRect(fPipes[i].x, bY, fPipes[i].width, canvas.height - bY + 5);
+                ctx.fillRect(fPipes[i].x - 3, bY, fPipes[i].width + 6, lipH); ctx.strokeRect(fPipes[i].x - 3, bY, fPipes[i].width + 6, lipH);
+                
+                ctx.shadowBlur = 0; 
+                
+                if (!godModeFlappy) {
+                    if (fBird.x + fBird.radius - 2 > fPipes[i].x && fBird.x - fBird.radius + 2 < fPipes[i].x + fPipes[i].width) { 
+                        if (fBird.y - fBird.radius + 3 < pTopHeight || fBird.y + fBird.radius - 3 > bY) { gameOverArcade('flappy', fScore, 5); return; } 
+                    }
+                }
+                if(!fPipes[i].passed && fPipes[i].x < fBird.x) { fPipes[i].passed = true; fScore++; playSound('coin'); } 
+                if(fPipes[i].x + fPipes[i].width < 0) fPipes.splice(i, 1);
+            }
+            
+            let groundY = canvas.height - 40;
+            let soilGrad = ctx.createLinearGradient(0, groundY, 0, canvas.height);
+            soilGrad.addColorStop(0, '#070a0e'); soilGrad.addColorStop(1, '#ef4444'); 
+            ctx.fillStyle = soilGrad; ctx.fillRect(0, groundY, canvas.width, 40);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'; ctx.fillRect(0, groundY, canvas.width, 4); 
+            
+            ctx.save(); 
+            ctx.translate(fBird.x, fBird.y); 
+            ctx.rotate(fBird.tilt); 
+            
+            let radialBodyGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, fBird.radius);
+            let auraColor = "transparent";
+            let secondaryColor = "#ffffff";
+            
+            if(activeSkin === 'rojo') {
+                radialBodyGrad.addColorStop(0, '#ff9e9e'); radialBodyGrad.addColorStop(0.6, '#ff2222'); radialBodyGrad.addColorStop(1, '#660000');
+                auraColor = "rgba(255,34,34,0.5)"; secondaryColor = "#ff8888";
+            } else if(activeSkin === 'verde') {
+                radialBodyGrad.addColorStop(0, '#eaffb3'); radialBodyGrad.addColorStop(0.6, '#7acc00'); radialBodyGrad.addColorStop(1, '#1f3300');
+                auraColor = "rgba(122,204,0,0.5)"; secondaryColor = "#bfff80";
+            } else if(activeSkin === 'gold') {
+                radialBodyGrad.addColorStop(0, '#fffbe0'); radialBodyGrad.addColorStop(0.5, '#ffd700'); radialBodyGrad.addColorStop(1, '#8a6d00');
+                auraColor = "rgba(255,215,0,0.6)"; secondaryColor = "#fff3a0";
+            } else if(activeSkin === 'auxiliar') {
+                radialBodyGrad.addColorStop(0, '#dbe3de'); radialBodyGrad.addColorStop(0.6, '#56635a'); radialBodyGrad.addColorStop(1, '#1c211e');
+                auraColor = "rgba(86,99,90,0.4)"; secondaryColor = "#9bb0a3";
+            } else if(activeSkin === 'fuego') {
+                radialBodyGrad.addColorStop(0, '#ffffff'); radialBodyGrad.addColorStop(0.3, '#ffaa00'); radialBodyGrad.addColorStop(0.8, '#ff3300'); radialBodyGrad.addColorStop(1, '#2b0000');
+                auraColor = "rgba(255,100,0,0.7)"; secondaryColor = "#ffdd99";
+            } else if(activeSkin === 'g5') {
+                radialBodyGrad.addColorStop(0, '#ffffff'); radialBodyGrad.addColorStop(0.7, '#e8f5e9'); radialBodyGrad.addColorStop(1, '#b4c6b9');
+                auraColor = "rgba(255,255,255,0.8)"; secondaryColor = "#e0f2f1";
+            } else if(activeSkin === 'rgb') {
+                let hCycle = (t / 4) % 360;
+                radialBodyGrad.addColorStop(0, `hsl(${hCycle}, 100%, 80%)`); radialBodyGrad.addColorStop(0.6, `hsl(${hCycle}, 100%, 50%)`); radialBodyGrad.addColorStop(1, `hsl(${hCycle}, 100%, 20%)`);
+                auraColor = `hsl(${hCycle}, 100%, 50%, 0.6)`; secondaryColor = "#ffffff";
+            } else { 
+                radialBodyGrad.addColorStop(0, '#d1e8ff'); radialBodyGrad.addColorStop(0.6, '#1a73e8'); radialBodyGrad.addColorStop(1, '#0d3c85');
+                auraColor = "rgba(26,115,232,0.5)"; secondaryColor = "#9ecaff";
+            }
+            
+            if(auraColor !== "transparent") { ctx.shadowColor = auraColor; ctx.shadowBlur = 18; }
+            
+            ctx.fillStyle = radialBodyGrad; ctx.strokeStyle = '#040609'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(0, 0, fBird.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.shadowBlur = 0; 
+            
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, -4, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#05070a'; ctx.beginPath(); ctx.arc(6.5, -4, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5.5, -5, 0.8, 0, Math.PI * 2); ctx.fill(); 
+            
+            let beakGrad = ctx.createLinearGradient(fBird.radius - 3, -2, fBird.radius + 8, 2);
+            beakGrad.addColorStop(0, '#ff9e22'); beakGrad.addColorStop(1, '#ff3c00');
+            ctx.fillStyle = beakGrad;
+            ctx.beginPath(); ctx.moveTo(fBird.radius - 3, -2.5); ctx.lineTo(fBird.radius + 8, 1); ctx.lineTo(fBird.radius - 3, 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+            
+            ctx.save();
+            let wingFlap = Math.sin(fFrames * 0.45) * 6;
+            ctx.translate(-5, 1); ctx.rotate(wingFlap * Math.PI / 180);
+            let alaGrad = ctx.createLinearGradient(-7, -4, 5, 4);
+            alaGrad.addColorStop(0, secondaryColor); alaGrad.addColorStop(1, auraColor !== "transparent" ? auraColor : '#1a73e8');
+            ctx.fillStyle = alaGrad;
+            ctx.beginPath(); ctx.moveTo(3, 0); ctx.quadraticCurveTo(-6, -11, -11, -3); ctx.quadraticCurveTo(-7, 7, 3, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+            
+            ctx.restore();
+            
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'; ctx.roundRect(14, 14, 75, 32, 8); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.font = '700 18px Poppins'; ctx.textAlign = 'center'; ctx.fillText(fScore, 51, 36);
+        }
+
+        let pongBall, pongPlayer, pongIA, pongScore;
+        function resetPongUI() { document.getElementById('pong-menu').classList.remove('hidden'); document.getElementById('pong-game-area').classList.add('hidden'); document.getElementById('go-overlay-pong').classList.add('hidden'); }
+        function startPongGame(diff) { 
+            if(diff) pongDifficulty = diff; document.getElementById('pong-menu').classList.add('hidden'); document.getElementById('pong-game-area').classList.remove('hidden'); document.getElementById('go-overlay-pong').classList.add('hidden');
+            let bVx = 4, bVy = 3; if(pongDifficulty === 'dificil') { bVx = 6; bVy = 5; } if(pongDifficulty === 'extremo') { bVx = 8.5; bVy = 7.5; }
+            pongBall = { x:300, y:200, vx:bVx, vy:bVy, r:8 }; pongPlayer = { x:20, y:150, w:12, h:80 }; pongIA = { x:568, y:150, w:12, h:80 }; pongScore = 0; 
+            document.getElementById('pongCanvas').onmousemove = (e) => { pongPlayer.y = e.offsetY - 40; }; gameAnimationId = requestAnimationFrame(pongLoop); 
+        }
+        function pongLoop() {
+            gameAnimationId = requestAnimationFrame(pongLoop); const cv = document.getElementById('pongCanvas'); const ctx = cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height);
+            pongBall.x += pongBall.vx; pongBall.y += pongBall.vy; if(pongBall.y < 0 || pongBall.y > cv.height) { pongBall.vy = -pongBall.vy; playSound('move'); }
+            if(pongBall.x < 0) { gameOverArcade('pong', pongScore, 7); return; } if(pongBall.x > cv.width) { pongBall.vx = -pongBall.vx; playSound('move'); }
+            let iaSpeed = 2.5; if(pongDifficulty === 'dificil') iaSpeed = 5; if(pongDifficulty === 'extremo') iaSpeed = 8.5;
+            let targetY = pongBall.y - pongIA.h / 2; if(pongIA.y < targetY) pongIA.y += iaSpeed; else if(pongIA.y > targetY) pongIA.y -= iaSpeed;
+            if(pongIA.y < 0) pongIA.y = 0;
+            if(pongBall.vx < 0 && pongBall.x <= pongPlayer.x+pongPlayer.w && pongBall.y >= pongPlayer.y && pongBall.y <= pongPlayer.y+pongPlayer.h) { pongBall.vx = -pongBall.vx; pongScore++; playSound('jump'); }
+            if(pongBall.vx > 0 && pongBall.x >= pongIA.x - pongBall.r && pongBall.y >= pongIA.y && pongBall.y <= pongIA.y+pongIA.h) { pongBall.vx = -pongBall.vx; playSound('move'); }
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(pongBall.x, pongBall.y, pongBall.r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = 'var(--blue-coin)'; ctx.fillRect(pongPlayer.x, pongPlayer.y, pongPlayer.w, pongPlayer.h);
+            ctx.fillStyle = 'var(--danger-color)'; ctx.fillRect(pongIA.x, pongIA.y, pongIA.w, pongIA.h);
+        }
+
+        const triviaData = [
+            { q: "En qué año se proclamó la Independencia del Perú?", o: ["1810", "1821", "1824", "1835"], c: 1 },
+            { q: "Quién es conocido como el Caballero de los Mares?", o: ["Alfonso Ugarte", "Francisco Bolognesi", "Miguel Grau", "Ramón Castilla"], c: 2 },
+            { q: "Cuál es el río más largo y caudaloso del mundo?", o: ["Nilo", "Misisipi", "Amazonas", "Yangtsé"], c: 2 },
+            { q: "Quién escribió la obra poética 'Trilce'?", o: ["César Vallejo", "Ricardo Palma", "Abraham Valdelomar", "José María Arguedas"], c: 0 },
+            { q: "Cuál es el río histórico de la cultura Inca?", o: ["Lima", "Cusco", "Arequipa", "Puno"], c: 1 }
+        ];
+        
+        for(let i=1; i<=495; i++) {
+            let correctIdx = (i % 4); let areaNum = i % 5; let qText = ""; let options = [];
+            if (areaNum === 0) { 
+                let selected = { a: "El sujeto", bad: ["El objeto directo", "El objeto indirecto", "El circunstancial"] }; qText = "¿Qué elemento realiza la acción verbal?"; options = [...selected.bad]; options.splice(correctIdx, 0, selected.a);
+            } else if (areaNum === 1) { 
+                let selected = { a: "Ribosoma", bad: ["Lisosoma", "Vacuola", "Mitocondria"] }; qText = "¿Qué organelo celular se encarga de la síntesis de proteínas?"; options = [...selected.bad]; options.splice(correctIdx, 0, selected.a);
+            } else if (areaNum === 2) { 
+                let selected = { a: "Tolerancia", bad: ["Individualismo", "Egoísmo", "Etnocentrismo"] }; qText = "¿Qué valor ético promueve el aprecio por la diversidad?"; options = [...selected.bad]; options.splice(correctIdx, 0, selected.a);
+            } else if (areaNum === 3) { 
+                let selected = { a: "9.8 m/s²", bad: ["10.5 m/s²", "4.2 m/s²", "1.6 m/s²"] }; qText = "¿Cuál es el valor aproximado de la gravedad de la Tierra?"; options = [...selected.bad]; options.splice(correctIdx, 0, selected.a);
+            } else { 
+                let selected = { a: "5 cm", bad: ["6 cm", "7 cm", "4.5 cm"] }; qText = "Si un triángulo posee catetos de 3 cm y 4 cm, ¿cuánto mide la hipotenusa?"; options = [...selected.bad]; options.splice(correctIdx, 0, selected.a);
+            }
+            triviaData.push({ q: qText, o: options, c: correctIdx });
+        }
+
+        let triviaStreak, triviaInterval;
+        function startTriviaGame() { document.getElementById('go-overlay-trivia').classList.add('hidden'); triviaStreak = 0; document.getElementById('trivia-streak').innerText = triviaStreak; loadTriviaQuestion(); }
+        function loadTriviaQuestion() {
+            let q = triviaData[Math.floor(Math.random()*triviaData.length)]; document.getElementById('trivia-question-text').innerText = q.q;
+            let letters = ["A", "B", "C", "D"];
+            document.getElementById('trivia-options-box').innerHTML = q.o.map((opt, i) => {
+                let isCorrectGlow = (revealTrivia && i === q.c) ? " style='border-color:var(--blue-coin); background:rgba(59,130,246,0.15);'" : "";
+                return `<button class="trivia-opt"${isCorrectGlow} onclick="ansTrivia(${i}, ${q.c})"><strong style="color:var(--blue-coin); margin-right:10px;">${letters[i]})</strong> ${opt}</button>`;
+            }).join('');
+        }
+        function ansTrivia(s, c) { if(s===c) { triviaStreak++; playSound('eat'); document.getElementById('trivia-streak').innerText = triviaStreak; loadTriviaQuestion(); } else { gameOverArcade('trivia', triviaStreak, 15); } }
+
+        const tauntsCapture = [
+            { e: "😏", t: "Vaya... he tomado tu peón con total calma. Observa cómo cae tu estrategia poco a poco en este tablero." },
+            { e: "🤡", t: "Qué movimiento tan descuidado. Me como tu pieza despacio, saboreando mi inminente victoria estratégica." },
+            { e: "👑", t: "Silencio absoluto en el aula... tu pieza ahora es mía. Respira hondo y piensa mejor tu siguiente error." }
+        ];
+        const tauntsThinking = [
+            { e: "🧐", t: "Calculando tu humillación matemática... Espera un momento." },
+            { e: "🤖", t: "Analizando tus debilidades... Veo demasiadas." },
+            { e: "🧠", t: "Procesando jugada maestra... ¡Ponte a temblar!" }
+        ];
+        const tauntsLose = [
+            { e: "😭", t: "He fracasado por completo... Qué profunda tristeza invade mi sistema informático... Felicidades, me ganaste." },
+            { e: "😞", t: "Estoy destrozado... He perdido contra un alumno... Mis circuitos lloran lágrimas de código amargo." },
+            { e: "💔", t: "Qué humillación tan desgarradora... Me dejas sumido en una eterna depresión digital... Fin de mi existencia." }
+        ];
+        const tauntsWin = [
+            { e: "👑", t: "¡Victoria total! Más suerte para la próxima, alumno." },
+            { e: "🏆", t: "¡Te gané limpio! ¡A estudiar más táctica Mariátegui!" }
+        ];
+        const tauntsPlayerCaptureChess = [
+            { e: "😰", t: "¡Nooo! ¡Mi torre o mi peón no! ¡Por favor, no me destruyas así, me da muchísimo miedo tu nivel!" },
+            { e: "active", t: "¡Ay de mí! ¡Te llevaste mi pieza! Estoy temblando del susto, mi defensa colapsa y tengo pánico." },
+            { e: "😱", t: "¡Auxilio! ¡Qué agresividad! Me has quitado una pieza clave, mis circuitos se congelan de terror absoluto." },
+            { e: "exacto", t: "¡Qué miedo! No vu venir ese ataque fulminante a mis defensas... ¡Estoy en completo pánico!" }
+        ];
+        const tauntsPlayerCaptureCheckers = [
+            { e: "🤪", t: "Chiste: ¿Por qué las damas no van al cine? ¡Porque se la pasan comiendo! ¡Me devoraste!" },
+            { e: "🫨", t: "¡Nooo, mi ficha! Me estás dejando más limpio que pizarra en vacaciones de enero." },
+            { e: "😱", t: "¡Señor auxiliar! ¡Este alumno me está asaltando todas mis piezas del tablero!" },
+            { e: "😰", t: "¡Oye, vas ganando demasiado terreno! ¡Mi sistema central se está asustando!" },
+            { e: "🤣", t: "Chiste: ¿Qué hace una ficha de damas frente al espejo? ¡Buscar su otra mitad para ser reina! ¡Buena comida!" }
+        ];
+
+        function triggerTauntSystem(game, type) {
+            let emojiEl = document.getElementById(game + '-taunt-emoji');
+            let textEl = document.getElementById(game + '-taunt-text');
+            if(!emojiEl || !textEl) return;
+            
+            let pool = [];
+            if(type === 'capture') pool = tauntsCapture;
+            else if(type === 'thinking') pool = tauntsThinking;
+            else if(type === 'lose') pool = tauntsLose;
+            else if(type === 'win') pool = tauntsWin;
+            else if(type === 'player_capture') {
+                pool = (game === 'chess') ? tauntsPlayerCaptureChess : tauntsPlayerCaptureCheckers;
+            }
+            
+            if(pool.length > 0) {
+                let choice = pool[Math.floor(Math.random() * pool.length)];
+                emojiEl.innerText = choice.e;
+                textEl.innerText = choice.t;
+                
+                try {
+                    window.speechSynthesis.cancel();
+                    let utterance = new SpeechSynthesisUtterance(choice.t);
+                    utterance.lang = 'es-ES';
+                    utterance.rate = (game === 'chess') ? 0.75 : 1.1; 
+                    window.speechSynthesis.speak(utterance);
+                } catch(e) {}
+            }
+        }
+
+        function resetGameTauntState(game) {
+            let emojiEl = document.getElementById(game + '-taunt-emoji');
+            let textEl = document.getElementById(game + '-taunt-text');
+            if(emojiEl && textEl) {
+                emojiEl.innerText = "😏";
+                textEl.innerText = game === 'chess' ? "Tu turno... A ver qué inventas." : "Tu turno... Mueve con cuidado.";
+            }
+        }
+
+        let chessMode = 'ia'; let chessSelectedSquare = null; let chessTurn = 'W'; let chessBoardState = [];
+        function resetChessUI() { resetGameTauntState('chess'); document.getElementById('chess-menu').classList.remove('hidden'); document.getElementById('chess-lobby').classList.add('hidden'); document.getElementById('chess-board-area').classList.add('hidden'); document.getElementById('go-overlay-chess').classList.add('hidden'); }
+        
+        function setupChessMode(mode) {
+            if(mode === 'ia') { 
+                chessMode = 'ia'; 
+                chessDifficulty = document.getElementById('chess-diff-select').value; 
+                document.getElementById('chess-menu').classList.add('hidden'); 
+                startChessGame('ia'); 
+            } 
+            else { chessMode = 'server'; liveGameType = "chess"; document.getElementById('chess-menu').classList.add('hidden'); document.getElementById('chess-lobby').classList.remove('hidden'); requestLobbySync('chess'); }
+        }
+        
+        function startChessGame(mode) { document.getElementById('chess-lobby').classList.add('hidden'); document.getElementById('chess-board-area').classList.remove('hidden'); document.getElementById('go-overlay-chess').classList.add('hidden'); chessTurn = 'W'; document.getElementById('chess-status').innerText = "Turno: Blancas (Tú)"; resetGameTauntState('chess'); initChessBoardState(); renderChessBoard(); }
+        function initChessBoardState() { chessBoardState = Array(8).fill(null).map(() => Array(8).fill('')); const backRow = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']; for(let col=0; col<8; col++) { chessBoardState[0][col] = 'B' + backRow[col]; chessBoardState[1][col] = 'BP'; chessBoardState[6][col] = 'WP'; chessBoardState[7][col] = 'W' + backRow[col]; } }
+        function renderChessBoard() {
+            let container = document.getElementById('chessBoard'); container.innerHTML = ''; const unicodePieces = { 'WR': '♜', 'WN': '♞', 'WB': '♝', 'WQ': '♛', 'WK': '♚', 'WP': '♟', 'BR': '♜', 'BN': '♞', 'BB': '♝', 'BQ': '♛', 'BK': '♚', 'BP': '♟' };
+            for(let r=0; r<8; r++) { for(let c=0; c<8; c++) { let sq = document.createElement('div'); sq.className = 'board-square'; sq.style.backgroundColor = (r + c) % 2 === 0 ? '#f0d9b5' : '#b58863'; let piece = chessBoardState[r][c]; if(piece) { sq.innerText = unicodePieces[piece]; sq.style.color = piece.startsWith('W') ? '#ffffff' : '#000000'; } if(chessSelectedSquare && chessSelectedSquare.r === r && chessSelectedSquare.c === c) sq.classList.add('selected'); sq.onclick = () => handleChessSquareClick(r, c); container.appendChild(sq); } }
+        }
+        function handleChessSquareClick(r, c) {
+            if (chessMode === 'ia' && chessTurn === 'B') return; 
+            let clickedPiece = chessBoardState[r][c];
+            if (chessSelectedSquare) {
+                if (chessSelectedSquare.r === r && chessSelectedSquare.c === c) { chessSelectedSquare = null; renderChessBoard(); return; }
+                if (getChessValidMoves(chessSelectedSquare.r, chessSelectedSquare.c).some(m => m.r === r && m.c === c)) {
+                    executeActualChessMove(chessSelectedSquare.r, chessSelectedSquare.c, r, c);
+                } else { chessSelectedSquare = null; renderChessBoard(); }
+            } else { if (clickedPiece && clickedPiece.startsWith(chessTurn)) { chessSelectedSquare = { r, c }; highlightChessMoves(r, c); } }
+        }
+        function highlightChessMoves(r, c) {
+            renderChessBoard(); let moves = getChessValidMoves(r, c); let squares = document.getElementById('chessBoard').children;
+            moves.forEach(m => { squares[m.r * 8 + m.c].classList.add('valid-move'); });
+        }
+        function getChessValidMoves(r, c) {
+            let moves = []; let piece = chessBoardState[r][c]; if (!piece) return moves; let col = piece.charAt(0); let type = piece.substring(1);
+            if (type === 'P') {
+                let dir = (col === 'W') ? -1 : 1; let start = (col === 'W') ? 6 : 1;
+                if (r + dir >= 0 && r + dir < 8 && !chessBoardState[r + dir][c]) { moves.push({ r: r + dir, c: c }); if (r === start && !chessBoardState[r + 2 * dir][c]) moves.push({ r: r + 2 * dir, c: c }); }
+                [-1, 1].forEach(dc => { if (c + dc >= 0 && c + dc < 8 && chessBoardState[r + dir][c + dc] && !chessBoardState[r + dir][c + dc].startsWith(col)) moves.push({ r: r + dir, c: c + dc }); });
+            } else if (type === 'R' || type === 'Q') {
+                let dirs = [[-1,0],[1,0],[0,-1],[0,1]]; dirs.forEach(d => { let nr = r + d[0], nc = c + d[1]; while(nr>=0 && nr<8 && nc>=0 && nc<8) { if(!chessBoardState[nr][nc]) { moves.push({r:nr, c:nc}); } else { if(!chessBoardState[nr][nc].startsWith(col)) moves.push({r:nr, c:nc}); break; } nr+=d[0]; nr+=d[1]; } });
+            } if (type === 'B' || type === 'Q') {
+                let dirs = [[-1,-1],[-1,1],[1,-1],[1,1]]; dirs.forEach(d => { let nr = r + d[0], nc = c + d[1]; while(nr>=0 && nr<8 && nc>=0 && nc<8) { if(!chessBoardState[nr][nc]) { moves.push({r:nr, c:nc}); } else { if(!chessBoardState[nr][nc].startsWith(col)) moves.push({r:nr, c:nc}); break; } nr+=d[0]; nr+=d[1]; } });
+            } else if (type === 'N') {
+                let offsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]; offsets.forEach(o => { let nr = r+o[0], nc = c+o[1]; if(nr>=0 && nr<8 && nc>=0 && nc<8 && (!chessBoardState[nr][nc] || !chessBoardState[nr][nc].startsWith(col))) moves.push({r:nr, c:nc}); });
+            } else if (type === 'K') {
+                let dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]; dirs.forEach(d => { let nr = r+d[0], nc = c+d[1]; if(nr>=0 && nr<8 && nc>=0 && nc<8 && (!chessBoardState[nr][nc] || !chessBoardState[nr][nc].startsWith(col))) moves.push({r:nr, c:nc}); });
+            } return moves;
+        }
+        function executeActualChessMove(fR, fC, tR, tC) {
+            let p = chessBoardState[fR][fC]; let target = chessBoardState[tR][tC];
+            if (target && target.substring(1) === 'K') {
+                if (target.startsWith('B')) showChessEndScreen(true, "¡VICTORIA!", "Jaque Mate Supremo."); else showChessEndScreen(false, "GAME OVER", "La IA barrió tu Rey."); return;
+            }
+            chessBoardState[tR][tC] = p; chessBoardState[fR][fC] = '';
+            chessSelectedSquare = null;
+            renderChessBoard();
+            playSound('move');
+            
+            if (chessMode === 'ia') {
+                if (chessTurn === 'W') {
+                    chessTurn = 'B'; 
+                    document.getElementById('chess-status').innerText = "Pensando CPU..."; 
+                    if(target) { triggerTauntSystem('chess', 'player_capture'); } 
+                    else { triggerTauntSystem('chess', 'thinking'); }
+                    
+                    let speed = 800;
+                    if(chessDifficulty === 'medio') speed = 600;
+                    if(chessDifficulty === 'dificil') speed = 400;
+                    if(chessDifficulty === 'extremo') speed = 200;
+                    if(chessDifficulty === 'dios') speed = 50;
+                    setTimeout(executeChessIAEngine, speed);
+                } else {
+                    chessTurn = 'W';
+                    document.getElementById('chess-status').innerText = "Turno: Blancas (Tú)";
+                }
+            } else { 
+                chessTurn = chessTurn === 'W' ? 'B' : 'W'; 
+                document.getElementById('chess-status').innerText = "Turno: " + (chessTurn==='W'?'Blancas':'Negras'); 
+            }
+        }
+        function executeChessIAEngine() {
+            let allMoves = [];
+            for (let r=0; r<8; r++) { for (let c=0; c<8; c++) { if (chessBoardState[r][c].startsWith('B')) { let vm = getChessValidMoves(r, c); vm.forEach(m => { allMoves.push({ from: {r, c}, to: m, piece: chessBoardState[r][c], target: chessBoardState[m.r][m.c] }); }); } } }
+            if (allMoves.length === 0) { showChessEndScreen(true, "¡VICTORIA!", "IA sin movimientos posibles."); return; }
+            let values = { 'P': 10, 'N': 30, 'B': 30, 'R': 50, 'Q': 90, 'K': 900 };
+            allMoves.forEach(m => {
+                let score = 0; if (m.target) score += values[m.target.substring(1)] * 10;
+                if (chessDifficulty === 'medio') score += m.to.r;
+                if (chessDifficulty === 'dificil') score += (m.to.r * 2); 
+                if (chessDifficulty === 'extremo') { score += (m.to.r * 4); if(m.piece==='BQ') score -= 10; }
+                if (chessDifficulty === 'dios') { score += (m.to.r * 5); if(m.target && m.target.substring(1) === 'Q') score += 500; }
+                m.weight = score + Math.random() * 5;
+            });
+            allMoves.sort((a, b) => b.weight - a.weight);
+            let chosen = allMoves[0];
+            if(chessDifficulty === 'facil' && Math.random() > 0.6) chosen = allMoves[Math.floor(Math.random() * allMoves.length)];
+            if(chessDifficulty === 'medio' && Math.random() > 0.3) chosen = allMoves[Math.floor(Math.random() * allMoves.length)];
+            
+            if(chosen.target) { 
+                triggerTauntSystem('chess', 'capture'); 
+            } else { 
+                let textEl = document.getElementById('chess-taunt-text');
+                if(textEl && !textEl.innerText.includes('destruyas') && !textEl.innerText.includes('pánico') && !textEl.innerText.includes('temblando')) {
+                    let emojiEl = document.getElementById('chess-taunt-emoji');
+                    if(emojiEl) emojiEl.innerText = "😏"; 
+                    textEl.innerText = "Pieza colocada... Te toca mover, piensa bien.";
+                }
+            }
+            executeActualChessMove(chosen.from.r, chosen.from.c, chosen.to.r, chosen.to.c);
+        }
+        function showChessEndScreen(won, title, msg) { 
+            stopAllGames(); 
+            document.getElementById('go-overlay-chess').classList.remove('hidden'); 
+            document.getElementById('go-title-chess').innerText = title; 
+            document.getElementById('go-result-chess').innerText = msg; 
+            if(won) { 
+                jcmCoins += 100; 
+                triggerTauntSystem('chess', 'lose'); 
+            } else { 
+                jcmCoins = Math.max(0, jcmCoins - 20); 
+                triggerTauntSystem('chess', 'win'); 
+            } 
+            updateCoinsDisplay(); 
+            broadcastStudentUpdate();
+        }
+
+        let checkersMode = 'ia'; let checkersSelected = null; let checkersTurn = 'R'; let checkersBoardState = [];
+        function resetCheckersUI() { resetGameTauntState('checkers'); document.getElementById('checkers-menu').classList.remove('hidden'); document.getElementById('checkers-lobby').classList.add('hidden'); document.getElementById('checkers-board-area').classList.add('hidden'); document.getElementById('go-overlay-checkers').classList.add('hidden'); }
+        
+        function setupCheckersMode(mode) {
+            if(mode === 'ia') { 
+                checkersMode = 'ia'; 
+                checkersDifficulty = document.getElementById('checkers-diff-select').value; 
+                document.getElementById('checkers-menu').classList.add('hidden'); 
+                startCheckersGame('ia'); 
+            } 
+            else { checkersMode = 'server'; liveGameType = "checkers"; document.getElementById('checkers-menu').classList.add('hidden'); document.getElementById('checkers-lobby').classList.remove('hidden'); requestLobbySync('checkers'); }
+        }
+        
+        function startCheckersGame(mode) { document.getElementById('checkers-lobby').classList.add('hidden'); document.getElementById('checkers-board-area').classList.remove('hidden'); document.getElementById('go-overlay-checkers').classList.add('hidden'); checkersTurn = 'R'; resetGameTauntState('checkers'); initCheckersBoardState(); renderCheckersBoard(); }
+        function initCheckersBoardState() { checkersBoardState = Array(8).fill(null).map(() => Array(8).fill('')); for(let r=0; r<3; r++) { for(let c=0; c<8; c++) { if((r+c)%2===1) checkersBoardState[r][c] = 'B'; } } for(let r=5; r<8; r++) { for(let c=0; c<8; c++) { if((r+c)%2===1) checkersBoardState[r][c] = 'R'; } } }
+        function renderCheckersBoard() {
+            let container = document.getElementById('checkersBoard'); container.innerHTML = '';
+            for(let r=0; r<8; r++) { for(let c=0; c<8; c++) { let sq = document.createElement('div'); sq.className = 'board-square'; sq.style.backgroundColor = (r + c) % 2 === 0 ? '#f0d9b5' : '#b58863'; let piece = checkersBoardState[r][c]; if(piece) { let dot = document.createElement('i'); dot.className = piece.includes('Q') ? "fa-solid fa-crown" : "fa-solid fa-circle"; dot.style.color = piece.startsWith('R') ? 'var(--danger-color)' : '#111'; sq.appendChild(dot); } if(checkersSelected && checkersSelected.r === r && checkersSelected.c === c) sq.classList.add('selected'); sq.onclick = () => handleCheckersSquareClick(r, c); container.appendChild(sq); } }
+        }
+        function handleCheckersSquareClick(r, c) {
+            if (checkersMode === 'ia' && checkersTurn === 'B') return;
+            let piece = checkersBoardState[r][c];
+            if(checkersSelected) {
+                if(checkersSelected.r === r && checkersSelected.c === c) { checkersSelected = null; renderCheckersBoard(); return; }
+                let allowed = getCheckersValidMoves(checkersSelected.r, checkersSelected.c);
+                let execution = allowed.find(m => m.r === r && m.c === c);
+                if (execution) {
+                    checkersBoardState[r][c] = checkersBoardState[checkersSelected.r][checkersSelected.c]; 
+                    checkersBoardState[checkersSelected.r][checkersSelected.c] = '';
+                    playSound('move');
+                    
+                    if (execution.jump) { 
+                        checkersBoardState[execution.jump.r][execution.jump.c] = ''; 
+                        triggerTauntSystem('checkers', 'player_capture'); 
+                        
+                        if (checkersBoardState[r][c] === 'R' && r === 0) checkersBoardState[r][c] = 'RQ';
+
+                        let chainMoves = getCheckersValidMoves(r, c).filter(m => m.jump);
+                        if (chainMoves.length > 0) {
+                            checkersSelected = {r, c}; 
+                            renderCheckersBoard();
+                            highlightCheckersMoves(r, c);
+                            return; 
+                        }
+                    }
+                    
+                    if (checkersBoardState[r][c] === 'R' && r === 0) checkersBoardState[r][c] = 'RQ';
+                    if (checkersBoardState[r][c] === 'B' && r === 7) checkersBoardState[r][c] = 'BQ';
+                    
+                    checkersSelected = null;
+                    if(checkCheckersVictory()) return;
+                    
+                    checkersTurn = 'B'; 
+                    document.getElementById('checkers-status').innerText = "Pensando CPU..."; 
+                    triggerTauntSystem('checkers', 'thinking'); 
+                    
+                    let speed = 800;
+                    if(checkersDifficulty === 'medio') speed = 600;
+                    if(checkersDifficulty === 'dificil') speed = 400;
+                    if(checkersDifficulty === 'extremo') speed = 200;
+                    if(checkersDifficulty === 'dios') speed = 50;
+                    setTimeout(executeCheckersIAEngine, speed);
+                } else { checkersSelected = null; } 
+                renderCheckersBoard();
+            } else { if(piece && piece.startsWith(checkersTurn)) { checkersSelected = {r, c}; highlightCheckersMoves(r, c); } }
+        }
+        function highlightCheckersMoves(r, c) {
+            let moves = getCheckersValidMoves(r, c); let squares = document.getElementById('checkersBoard').children;
+            moves.forEach(m => { squares[m.r * 8 + m.c].classList.add('valid-move'); });
+        }
+        function getCheckersValidMoves(r, c) {
+            let moves = []; let p = checkersBoardState[r][c]; if(!p) return moves;
+            let dirs = (p.startsWith('B')) ? [[1,-1],[1,1]] : [[-1,-1],[-1,1]];
+            if (p.includes('Q')) dirs = [[-1,-1],[-1,1],[1,-1],[1,1]]; 
+            
+            dirs.forEach(d => {
+                let nr = r + d[0], nc = c + d[1];
+                if(nr>=0 && nr<8 && nc>=0 && nc<8) {
+                    if(!checkersBoardState[nr][nc]) { moves.push({r:nr, c:nc}); } 
+                    else if(checkersBoardState[nr][nc].charAt(0) !== p.charAt(0)) { 
+                        let jr = nr + d[0], jc = nc + d[1];
+                        if(jr>=0 && jr<8 && jc>=0 && jc<8 && !checkersBoardState[jr][jc]) moves.push({r:jr, c:jc, jump:{r:nr, c:nc}});
+                    }
+                }
+            }); return moves;
+        }
+        function executeCheckersIAEngine() {
+            let captureMoves = []; let normalMoves = [];
+            for(let r=0; r<8; r++) { for(let c=0; c<8; c++) { if(checkersBoardState[r][c].startsWith('B')) { let moves = getCheckersValidMoves(r, c); moves.forEach(m => { let pack = { from:{r,c}, to:m }; if(m.jump) captureMoves.push(pack); else normalMoves.push(pack); }); } } }
+            if(captureMoves.length === 0 && normalMoves.length === 0) { showCheckersEndScreen(true, "¡VICTORIA!", "CPU bloqueada."); return; }
+            let finalSelection = null;
+            if (captureMoves.length > 0) {
+                captureMoves.forEach(m => {
+                    let weight = Math.random();
+                    if(checkersBoardState[m.to.jump.r][m.to.jump.c].includes('Q')) weight += 50; 
+                    weight += m.to.r; 
+                    m.weight = weight;
+                });
+                captureMoves.sort((a,b) => b.weight - a.weight);
+                finalSelection = captureMoves[0];
+                if((checkersDifficulty === 'facil' || checkersDifficulty === 'medio') && Math.random() > 0.5) {
+                    finalSelection = captureMoves[Math.floor(Math.random() * captureMoves.length)];
+                }
+                triggerTauntSystem('checkers', 'capture'); 
+            } else {
+                let emojiEl = document.getElementById('checkers-taunt-emoji');
+                let textEl = document.getElementById('checkers-taunt-text');
+                if(emojiEl && textEl && !textEl.innerText.includes('vacaciones') && !textEl.innerText.includes('chiste')) { 
+                    emojiEl.innerText = "😏"; 
+                    textEl.innerText = "Ficha reposicionada... Juegas tú."; 
+                }
+                normalMoves.forEach(m => {
+                    let w = m.to.r; 
+                    if(checkersDifficulty === 'extremo' || checkersDifficulty === 'dios') {
+                        if(m.to.c === 0 || m.to.c === 7) w += 5; 
+                        if(m.to.r === 7) w += 10; 
+                    }
+                    m.weight = w + Math.random() * 2;
+                });
+                normalMoves.sort((a,b)=>b.weight - a.weight);
+                finalSelection = normalMoves[0];
+                if(checkersDifficulty === 'facil' && Math.random() > 0.6) finalSelection = normalMoves[Math.floor(Math.random() * normalMoves.length)];
+                if(checkersDifficulty === 'medio' && Math.random() > 0.3) finalSelection = normalMoves[Math.floor(Math.random() * normalMoves.length)];
+            }
+            let f = finalSelection.from; let t = finalSelection.to;
+            checkersBoardState[t.r][t.c] = checkersBoardState[f.r][f.c]; checkersBoardState[f.r][f.c] = '';
+            if(t.jump) { checkersBoardState[t.jump.r][t.jump.c] = ''; playSound('crash'); }
+            else { playSound('move'); }
+            
+            if(checkersBoardState[t.r][t.c] === 'B' && t.r === 7) checkersBoardState[t.r][t.c] = 'BQ';
+
+            if(checkCheckersVictory()) return;
+            checkersTurn = 'R'; document.getElementById('checkers-status').innerText = "Turno: Rojas (Tú)"; renderCheckersBoard();
+        }
+        function checkCheckersVictory() {
+            let rCount = 0, bCount = 0;
+            for(let r=0; r<8; r++) { for(let c=0; c<8; c++) { if(checkersBoardState[r][c].startsWith('R')) rCount++; if(checkersBoardState[r][c].startsWith('B')) bCount++; } }
+            if(rCount===0) { showCheckersEndScreen(false, "GAME OVER", "La IA devoró tus fichas."); return true; }
+            if(bCount===0) { showCheckersEndScreen(true, "¡VICTORIA!", "Limpiaste por completo el tablero."); return true; } return false;
+        }
+        function showCheckersEndScreen(won, title, msg) { 
+            stopAllGames(); 
+            document.getElementById('go-overlay-checkers').classList.remove('hidden'); 
+            document.getElementById('go-title-checkers').innerText = title; 
+            document.getElementById('go-result-checkers').innerText = msg; 
+            if(won) {
+                jcmCoins += 100; 
+                triggerTauntSystem('checkers', 'lose'); 
+            } else { 
+                jcmCoins = Math.max(0, jcmCoins - 20); 
+                triggerTauntSystem('checkers', 'win'); 
+            } 
+            updateCoinsDisplay(); 
+            broadcastStudentUpdate();
+        }
+
+        let localCreatedRooms = { chess: [], checkers: [] };
+        function requestLobbySync(gType) {}
+        function createOnlineRoom(gType) {}
+        function joinOnlineRoom(gType, roomId) {}
+        function updateLobbyInterface(gType, roomsArray) {}
+
+        loadProgress();
+        updateCoinsDisplay();
+        initRealTimeNetwork();
+    </script>
+</body>
+</html>
